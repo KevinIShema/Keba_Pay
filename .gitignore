@@ -1,0 +1,16 @@
+# Node
+node_modules/
+package-lock.json
+
+# Flutter
+build/
+.dart_tool/
+linux/
+macos/
+windows/
+ios/
+android/
+pubspec.lock
+
+# VS Code
+.vscode/
