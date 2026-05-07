@@ -1,6 +1,7 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
+const logAuditEvent = require("../utils/auditLogger");
 
 const register = async (req, res) => {
   try {
@@ -24,7 +25,7 @@ const register = async (req, res) => {
 
     // Insert user
     
-     // Insert user
+    
 const newUser = await pool.query(
   `
   INSERT INTO users
@@ -112,6 +113,14 @@ const login = async (req, res) => {
         expiresIn: "7d",
       }
     );
+
+    // Log audit event
+
+  await logAuditEvent({
+    userId: user.id,
+    action: "USER_LOGIN_SUCCESS",
+    req,
+  });
 
     res.json({
       message: "Login successful",
