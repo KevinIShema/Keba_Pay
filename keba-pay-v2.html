@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KeBa Pay v2 — Updated UI</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g0:#040F08;--g1:#071A0C;--g2:#0B2E16;--g3:#0F3D1F;--g4:#145228;--g5:#1A6933;--g6:#1DB368;--g7:#4ECB8A;--g8:#A8ECC8;--g9:#E2F7ED;
+  --gold:#F0A500;--gold-l:#FDE8B0;--gold-d:#7A5100;
+  --card:#FFF;--bg:#EEF4F0;--surface:#F7FBF8;
+  --t1:#0A1A10;--t2:#3A5544;--t3:#7A9E8A;--t4:#B0CCB9;
+  --red:#E84040;--blue:#2A6DD9;--purple:#7C3AED;
+  --shadow:0 2px 16px rgba(10,40,20,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#1A2B20;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 16px 48px;font-family:'Sora',sans-serif}
+.studio-header{text-align:center;margin-bottom:28px}
+.studio-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+.studio-k{width:36px;height:36px;background:var(--g6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff}
+.studio-name{font-size:20px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.studio-name span{color:var(--g6)}
+.studio-sub{font-size:11px;color:rgba(255,255,255,.35);letter-spacing:.12em;text-transform:uppercase}
+.screen-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:24px}
+.snav-btn{padding:7px 14px;border-radius:100px;border:1px solid rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.5);font-family:'Sora',sans-serif;font-size:11px;font-weight:500;cursor:pointer;transition:all .2s}
+.snav-btn:hover{border-color:rgba(29,179,104,.5);color:rgba(255,255,255,.8)}
+.snav-btn.active{background:var(--g6);border-color:var(--g6);color:#fff}
+.phone{width:340px;height:720px;background:#0A1A10;border-radius:44px;border:7px solid #0F2A18;box-shadow:0 0 0 1.5px #1A3A24,0 30px 80px rgba(0,0,0,.55);overflow:hidden;position:relative}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:108px;height:28px;background:#0A1A10;border-radius:0 0 20px 20px;z-index:50}
+.status-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 22px 0;position:relative;z-index:10}
+.status-time{font-size:13px;font-weight:600;color:#fff}
+.status-icons{display:flex;align-items:center;gap:5px}
+.sig{display:flex;gap:1.5px;align-items:flex-end}
+.sig span{width:3px;background:rgba(255,255,255,.7);border-radius:1px}
+.sig span:nth-child(1){height:5px}.sig span:nth-child(2){height:8px}.sig span:nth-child(3){height:11px}
+.bat{width:22px;height:11px;border:1.5px solid rgba(255,255,255,.6);border-radius:3px;position:relative}
+.bat::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:5px;background:rgba(255,255,255,.8);border-radius:1px}
+.bat::before{content:'';position:absolute;right:-4px;top:50%;transform:translateY(-50%);width:2.5px;height:5px;background:rgba(255,255,255,.4);border-radius:0 1px 1px 0}
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden;position:relative}
+.screen.active{display:flex}
+.pattern-bg{position:absolute;inset:0;opacity:.04;pointer-events:none;background-image:repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 0,transparent 50%);background-size:20px 20px}
+
+/* ===== HOME ===== */
+#home{background:var(--bg)}
+.home-header{background:var(--g2);padding:8px 22px 24px;position:relative;overflow:hidden;flex-shrink:0}
+.home-header .pattern-bg{opacity:.05}
+.home-top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;position:relative;z-index:2}
+.home-greet-sm{font-size:12px;color:var(--g7);margin-bottom:2px}
+.home-greet-name{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.avatar{width:42px;height:42px;background:var(--g5);border-radius:50%;border:2px solid var(--g6);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;position:relative}
+.notif-dot{position:absolute;top:0;right:0;width:10px;height:10px;background:var(--gold);border-radius:50%;border:2px solid var(--g2)}
+.balance-card{background:linear-gradient(135deg,var(--g4) 0%,var(--g3) 100%);border-radius:22px;padding:18px 20px;border:1px solid rgba(255,255,255,.07);position:relative;z-index:2;overflow:hidden}
+.balance-card::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;background:radial-gradient(circle,rgba(29,179,104,.18) 0%,transparent 70%)}
+.bal-label{font-size:11px;color:rgba(255,255,255,.5);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.bal-amount-row{display:flex;align-items:baseline;gap:6px;margin-bottom:3px}
+.bal-currency{font-size:16px;font-weight:500;color:rgba(255,255,255,.6);font-family:'DM Sans',sans-serif}
+.bal-amount{font-family:'DM Serif Display',serif;font-size:40px;color:#fff;letter-spacing:-2px;line-height:1}
+.bal-sub{font-size:11px;color:rgba(255,255,255,.4);margin-bottom:12px}
+.cashback-pill{display:inline-flex;align-items:center;gap:7px;background:rgba(240,165,0,.15);border:1px solid rgba(240,165,0,.25);border-radius:100px;padding:5px 12px}
+.cashback-dot{width:7px;height:7px;background:var(--gold);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
+.cashback-text{font-size:12px;font-weight:500;color:var(--gold)}
+.cashback-amount{font-weight:700;color:var(--gold)}
+.section-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 8px}
+.section-title{font-size:11px;font-weight:700;color:var(--t2);letter-spacing:.06em;text-transform:uppercase}
+.section-link{font-size:12px;font-weight:500;color:var(--g6)}
+.actions-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px 12px}
+.action-btn{display:flex;flex-direction:column;align-items:center;gap:7px;background:var(--card);border:none;border-radius:16px;padding:12px 6px 10px;cursor:pointer;box-shadow:var(--shadow);transition:all .15s}
+.action-btn:active{transform:scale(.95)}
+.action-icon{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.action-label{font-size:10px;font-weight:600;color:var(--t2);text-align:center;line-height:1.3;font-family:'DM Sans',sans-serif}
+.txn-list{flex:1;overflow-y:auto;padding:0 14px 80px}
+.txn-card{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.txn-item{display:flex;align-items:center;gap:11px;padding:12px 13px;border-bottom:1px solid rgba(0,0,0,.04);cursor:pointer}
+.txn-item:last-child{border-bottom:none}
+.txn-stripe{width:3px;height:36px;border-radius:3px;flex-shrink:0}
+.txn-icon-wrap{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.txn-info{flex:1;min-width:0}
+.txn-name{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txn-meta{font-size:11px;color:var(--t3)}
+.txn-cb{color:var(--gold);font-weight:600}
+.txn-right{text-align:right;flex-shrink:0}
+.txn-amount{font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;margin-bottom:2px}
+.txn-amount.out{color:var(--red)}.txn-amount.in{color:var(--g6)}
+.txn-status{font-size:10px;color:var(--t3);font-weight:500}
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(20px);border-top:1px solid rgba(0,0,0,.06);display:flex;padding:8px 4px 18px;z-index:40}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:transparent;cursor:pointer;padding:6px 0}
+.nav-icon-wrap{width:36px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:10px;transition:all .2s}
+.nav-item.active .nav-icon-wrap{background:var(--g9)}
+.nav-svg{width:20px;height:20px;stroke:var(--t3);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.nav-item.active .nav-svg{stroke:var(--g5)}
+.nav-lbl{font-size:10px;font-weight:500;color:var(--t3);font-family:'DM Sans',sans-serif;transition:color .2s}
+.nav-item.active .nav-lbl{color:var(--g5);font-weight:700}
+
+/* ===== SCREEN HEADER ===== */
+.screen-header{background:var(--card);padding:10px 18px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(0,0,0,.05);flex-shrink:0}
+.back-btn{width:34px;height:34px;border-radius:50%;background:var(--bg);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.screen-h-title{font-size:16px;font-weight:700;color:var(--t1);letter-spacing:-.3px}
+
+/* ===== SEND MONEY v2 ===== */
+#send{background:var(--bg)}
+/* Tabs for contacts vs phone number */
+.send-mode-tabs{display:flex;background:var(--bg);padding:10px 14px 0;gap:8px;flex-shrink:0}
+.mode-tab{flex:1;padding:10px;border-radius:12px;border:none;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;color:var(--t3);background:transparent}
+.mode-tab.active{background:var(--card);color:var(--g5);box-shadow:var(--shadow)}
+.send-panel{display:none;flex:1;flex-direction:column;overflow:hidden}
+.send-panel.active{display:flex}
+
+/* Contacts panel */
+.contacts-scroll{display:flex;gap:12px;padding:12px 14px 8px;overflow-x:auto;flex-shrink:0}
+.contacts-scroll::-webkit-scrollbar{display:none}
+.contact-chip{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex-shrink:0}
+.contact-av{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;border:2.5px solid transparent;transition:all .15s}
+.contact-chip.sel .contact-av{border-color:var(--g6);box-shadow:0 0 0 3px rgba(29,179,104,.15)}
+.contact-nm{font-size:11px;font-weight:500;color:var(--t2);font-family:'DM Sans',sans-serif}
+.new-contact-av{background:var(--bg);border:2px dashed var(--t4) !important}
+
+/* Phone number panel */
+.phone-input-panel{padding:14px;flex-shrink:0}
+.phone-input-label{font-size:11px;font-weight:700;color:var(--t3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.phone-input-wrap{display:flex;gap:8px;align-items:center}
+.country-flag{background:var(--card);border:1.5px solid rgba(0,0,0,.08);border-radius:12px;padding:12px 10px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--t1);flex-shrink:0;cursor:pointer}
+.phone-number-input{flex:1;border:1.5px solid rgba(0,0,0,.08);border-radius:12px;padding:13px 14px;font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;color:var(--t1);background:var(--card);outline:none;letter-spacing:.5px;transition:border-color .15s}
+.phone-number-input:focus{border-color:var(--g6)}
+.recent-numbers{padding:6px 14px 0;flex-shrink:0}
+.recent-label{font-size:11px;font-weight:600;color:var(--t3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.recent-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:12px;margin-bottom:6px;cursor:pointer;transition:background .1s}
+.recent-item:active{background:var(--g9)}
+.recent-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.recent-info{flex:1}
+.recent-name{font-size:13px;font-weight:600;color:var(--t1)}
+.recent-phone{font-size:11px;color:var(--t3);font-family:'DM Sans',sans-serif}
+.recent-arrow{font-size:16px;color:var(--t4)}
+
+/* Shared amount card */
+.amount-display-card{margin:8px 14px;background:var(--card);border-radius:20px;padding:20px;box-shadow:var(--shadow);text-align:center;flex-shrink:0}
+.to-label-sm{font-size:11px;color:var(--t3);margin-bottom:4px}
+.to-name-display{font-size:14px;font-weight:600;color:var(--t1);margin-bottom:16px}
+.amount-big{font-family:'DM Serif Display',serif;font-size:48px;color:var(--t1);letter-spacing:-2px;line-height:1;margin-bottom:3px}
+.amount-curr-sm{font-size:18px;color:var(--t3);font-family:'Sora',sans-serif}
+.cb-preview{display:inline-flex;align-items:center;gap:6px;background:var(--gold-l);border-radius:100px;padding:5px 12px;margin-top:8px}
+.cb-preview-text{font-size:11px;font-weight:600;color:var(--gold-d)}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(0,0,0,.06);border-radius:20px;overflow:hidden;margin:8px 14px;flex-shrink:0}
+.num-key{background:var(--card);border:none;padding:14px 8px;font-family:'DM Sans',sans-serif;font-size:21px;font-weight:500;color:var(--t1);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s;min-height:52px}
+.num-key:active{background:#F0F7F3}
+.num-key.special{font-size:13px;color:var(--t2)}
+.send-btn{margin:6px 14px 10px;background:var(--g6);border:none;border-radius:15px;padding:15px;color:#fff;font-family:'Sora',sans-serif;font-size:15px;font-weight:600;cursor:pointer;width:calc(100% - 28px);transition:all .15s;flex-shrink:0}
+.send-btn:active{opacity:.9;transform:scale(.98)}
+
+/* ===== AIRTIME v2 ===== */
+#airtime{background:var(--bg)}
+.network-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px 6px;flex-shrink:0}
+.net-card{background:var(--card);border-radius:16px;padding:14px;border:2px solid transparent;cursor:pointer;transition:all .2s;box-shadow:var(--shadow)}
+.net-card.sel{border-color:var(--g6);background:var(--g9)}
+.net-badge{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;font-size:12px;font-weight:800;color:#fff}
+.net-name{font-size:13px;font-weight:700;color:var(--t1);margin-bottom:2px}
+.net-sub{font-size:11px;color:var(--t3);font-family:'DM Sans',sans-serif}
+
+/* Amount entry tabs */
+.amt-mode-tabs{display:flex;background:var(--card);margin:0 14px;border-radius:12px;padding:4px;gap:2px;flex-shrink:0;box-shadow:var(--shadow)}
+.amt-tab{flex:1;padding:8px;border-radius:9px;border:none;font-family:'Sora',sans-serif;font-size:11px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;color:var(--t3);background:transparent}
+.amt-tab.active{background:var(--g6);color:#fff}
+
+/* Quick chips */
+.amt-chips-panel{display:none;padding:8px 14px 0;flex-shrink:0}
+.amt-chips-panel.active{display:block}
+.amt-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.amt-chip{background:var(--card);border:1.5px solid rgba(0,0,0,.07);border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer;transition:all .15s;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.amt-chip.sel,.amt-chip:active{background:var(--g9);border-color:var(--g6)}
+.amt-val{font-size:14px;font-weight:700;color:var(--t1);font-family:'DM Sans',sans-serif;display:block;margin-bottom:2px}
+.amt-chip.sel .amt-val{color:var(--g5)}
+.amt-cb{font-size:10px;color:var(--gold);font-weight:600;font-family:'DM Sans',sans-serif}
+
+/* Custom keyboard panel */
+.amt-keyboard-panel{display:none;flex:1;flex-direction:column}
+.amt-keyboard-panel.active{display:flex}
+.custom-amt-display{text-align:center;padding:14px 14px 8px;flex-shrink:0}
+.custom-amt-label{font-size:11px;color:var(--t3);margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase}
+.custom-amt-value{font-family:'DM Serif Display',serif;font-size:44px;color:var(--t1);letter-spacing:-2px;line-height:1}
+.custom-amt-currency{font-size:18px;color:var(--t3);font-family:'Sora',sans-serif}
+.custom-cb-hint{font-size:12px;font-weight:600;color:var(--gold);margin-top:6px}
+.amt-numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(0,0,0,.06);border-radius:18px;overflow:hidden;margin:0 14px;flex:1 0 auto}
+.amt-num-key{background:var(--card);border:none;padding:13px 8px;font-family:'DM Sans',sans-serif;font-size:20px;font-weight:500;color:var(--t1);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.amt-num-key:active{background:#F0F7F3}
+.amt-num-key.del{font-size:17px;color:var(--t2)}
+
+/* Summary footer */
+.airtime-footer{padding:8px 14px 10px;flex-shrink:0}
+.airtime-summary-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--card);border-radius:12px;margin-bottom:6px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.sum-key{color:var(--t3);font-family:'DM Sans',sans-serif}
+.sum-val{font-weight:600;color:var(--t1)}
+.sum-val.gold{color:var(--gold)}
+.buy-btn{background:var(--g6);border:none;border-radius:14px;padding:14px;color:#fff;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;cursor:pointer;width:100%;transition:all .15s}
+
+/* ===== LIMIT INFO / TIERS ===== */
+#limits{background:var(--bg)}
+.tier-header{background:var(--g2);padding:10px 20px 24px;position:relative;overflow:hidden;flex-shrink:0}
+.tier-header .pattern-bg{opacity:.06}
+.tier-header-content{position:relative;z-index:2}
+.tier-title{font-size:18px;font-weight:700;color:#fff;margin-bottom:4px;letter-spacing:-.3px}
+.tier-sub{font-size:13px;color:rgba(255,255,255,.55);line-height:1.5}
+.tier-cards{flex:1;overflow-y:auto;padding:14px 14px 80px}
+.tier-card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:10px;box-shadow:var(--shadow);border:1.5px solid transparent}
+.tier-card.current{border-color:var(--g6)}
+.tier-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.tier-name{font-size:14px;font-weight:700;color:var(--t1)}
+.tier-badge{font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;letter-spacing:.04em}
+.tier-limits-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tier-limit-item{background:var(--bg);border-radius:10px;padding:10px 12px}
+.tier-limit-label{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.tier-limit-value{font-size:14px;font-weight:700;color:var(--t1);font-family:'DM Sans',sans-serif}
+.tier-requirement{font-size:11px;color:var(--t3);line-height:1.5}
+.tier-requirement strong{color:var(--t2)}
+
+/* ===== STATEMENT ===== */
+#statement{background:var(--bg)}
+.stmt-header-card{margin:12px 14px;background:linear-gradient(135deg,var(--g3),var(--g4));border-radius:20px;padding:18px;position:relative;overflow:hidden}
+.stmt-header-card .pattern-bg{opacity:.06}
+.stmt-month-selector{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;position:relative;z-index:2}
+.stmt-month-name{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.stmt-nav-btn{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.12);border:none;color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.stmt-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;position:relative;z-index:2}
+.stmt-stat{background:rgba(255,255,255,.08);border-radius:12px;padding:10px;text-align:center}
+.stmt-stat-val{font-size:16px;font-weight:700;color:#fff;font-family:'DM Sans',sans-serif;margin-bottom:2px}
+.stmt-stat-label{font-size:10px;color:rgba(255,255,255,.5);font-weight:500}
+.stmt-download-row{display:flex;gap:8px;padding:0 14px 10px;flex-shrink:0}
+.download-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--card);border:1.5px solid rgba(0,0,0,.07);border-radius:14px;padding:12px;font-family:'Sora',sans-serif;font-size:12px;font-weight:600;color:var(--t1);cursor:pointer;box-shadow:var(--shadow);transition:all .15s}
+.download-btn:active{transform:scale(.97)}
+.download-btn svg{flex-shrink:0}
+.download-btn.primary{background:var(--g6);color:#fff;border-color:var(--g6)}
+.stmt-txn-list{flex:1;overflow-y:auto;padding:0 14px 80px}
+.stmt-group-label{font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;padding:10px 2px 6px}
+.stmt-item{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 13px;margin-bottom:6px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.stmt-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stmt-info{flex:1;min-width:0}
+.stmt-name{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:1px}
+.stmt-date{font-size:11px;color:var(--t3);font-family:'DM Sans',sans-serif}
+.stmt-right{text-align:right}
+.stmt-amount{font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif}
+.stmt-cb-sm{font-size:10px;color:var(--gold);font-weight:600}
+
+/* ===== SUCCESS ===== */
+#success{background:var(--bg)}
+.success-strip{width:100%;height:150px;background:var(--g3);flex-shrink:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.success-strip .pattern-bg{opacity:.07}
+.success-ring{width:88px;height:88px;border-radius:50%;background:rgba(29,179,104,.2);border:2.5px solid var(--g6);display:flex;align-items:center;justify-content:center;position:relative;z-index:2}
+.success-ring::before{content:'';position:absolute;inset:-12px;border-radius:50%;background:rgba(29,179,104,.08)}
+.success-check{width:44px;height:44px;background:var(--g6);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.check-svg{width:22px;height:22px;stroke:#fff;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.success-body{flex:1;padding:20px 16px;overflow-y:auto}
+.success-title{font-size:21px;font-weight:800;color:var(--t1);text-align:center;margin-bottom:3px;letter-spacing:-.5px}
+.success-sub{font-size:13px;color:var(--t3);text-align:center;margin-bottom:18px;line-height:1.5}
+.success-cb-card{background:linear-gradient(135deg,#FFF8E6,#FFFAEE);border:1.5px solid rgba(240,165,0,.2);border-radius:16px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.success-cb-icon{width:44px;height:44px;background:rgba(240,165,0,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.success-cb-lbl{font-size:12px;color:var(--gold-d);margin-bottom:2px}
+.success-cb-amt{font-size:20px;font-weight:800;color:var(--gold-d);font-family:'DM Serif Display',serif;letter-spacing:-1px}
+.receipt-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.receipt-header{background:var(--g9);padding:10px 14px;display:flex;justify-content:space-between}
+.receipt-header-label{font-size:11px;font-weight:700;color:var(--g5);letter-spacing:.08em;text-transform:uppercase}
+.receipt-header-id{font-size:11px;color:var(--g5);font-family:'DM Sans',sans-serif}
+.receipt-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.04);font-size:12px}
+.receipt-row:last-child{border-bottom:none}
+.receipt-key{color:var(--t3);font-family:'DM Sans',sans-serif}
+.receipt-val{font-weight:600;color:var(--t1)}
+.receipt-val.secure{color:var(--g6);font-size:11px}
+.success-actions{display:flex;gap:8px}
+.s-btn{flex:1;padding:13px;border-radius:13px;border:none;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.s-btn.primary{background:var(--g6);color:#fff}
+.s-btn.secondary{background:var(--card);color:var(--t1);border:1px solid rgba(0,0,0,.08)}
+
+::-webkit-scrollbar{width:0;height:0}
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:20px;padding:0 8px}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:12px;color:rgba(255,255,255,.4)}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+.new-badge{background:rgba(29,179,104,.2);border:1px solid rgba(29,179,104,.35);color:var(--g7);font-size:10px;font-weight:600;padding:2px 8px;border-radius:100px;letter-spacing:.04em;margin-left:auto}
+</style>
+</head>
+<body>
+
+<div class="studio-header">
+  <div class="studio-logo">
+    <div class="studio-k">K</div>
+    <div class="studio-name">KeBa <span>Pay</span></div>
+  </div>
+  <div class="studio-sub">Updated UI — v2.0</div>
+</div>
+
+<div class="screen-nav">
+  <button class="snav-btn active" onclick="goTo('home',this)">Home</button>
+  <button class="snav-btn" onclick="goTo('send',this)">Send money ✦</button>
+  <button class="snav-btn" onclick="goTo('airtime',this)">Airtime ✦</button>
+  <button class="snav-btn" onclick="goTo('limits',this)">Limits & tiers ✦</button>
+  <button class="snav-btn" onclick="goTo('statement',this)">Monthly statement ✦</button>
+  <button class="snav-btn" onclick="goTo('success',this)">Success</button>
+</div>
+
+<div class="phone" id="main-phone">
+  <div class="notch"></div>
+
+  <!-- HOME -->
+  <div class="screen active" id="home">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="home-header">
+        <div class="pattern-bg"></div>
+        <div class="status-bar" style="padding:4px 0 12px"><span class="status-time" style="color:rgba(255,255,255,.7)">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+        <div class="home-top-row">
+          <div><div class="home-greet-sm">Good morning,</div><div class="home-greet-name">Amina Uwase 👋</div></div>
+          <div style="position:relative"><div class="avatar">AU</div><div class="notif-dot"></div></div>
+        </div>
+        <div class="balance-card">
+          <div class="bal-label">KeBa Wallet</div>
+          <div class="bal-amount-row"><span class="bal-currency">RWF</span><span class="bal-amount">47,500</span></div>
+          <div class="bal-sub">Available balance</div>
+          <div class="cashback-pill"><div class="cashback-dot"></div><span class="cashback-text"><span class="cashback-amount">1,240 RWF</span> cashback earned</span></div>
+        </div>
+      </div>
+      <div class="section-header"><span class="section-title">Quick actions</span></div>
+      <div class="actions-grid">
+        <button class="action-btn" onclick="goTo('send')"><div class="action-icon" style="background:#E2F7ED"><svg width="20" height="20" fill="none" stroke="#0F3D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div><span class="action-label">Send money</span></button>
+        <button class="action-btn" onclick="goTo('airtime')"><div class="action-icon" style="background:#FFF4E0"><svg width="20" height="20" fill="none" stroke="#7A5100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div><span class="action-label">Airtime</span></button>
+        <button class="action-btn"><div class="action-icon" style="background:#E8F0FE"><svg width="20" height="20" fill="none" stroke="#1A3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><span class="action-label">Electricity</span></button>
+        <button class="action-btn" onclick="goTo('statement')"><div class="action-icon" style="background:#F0EEFF"><svg width="20" height="20" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div><span class="action-label">Statement</span></button>
+      </div>
+      <div class="section-header"><span class="section-title">Recent</span><span class="section-link">See all</span></div>
+      <div class="txn-list">
+        <div class="txn-card">
+          <div class="txn-item"><div class="txn-stripe" style="background:#2A6DD9"></div><div class="txn-icon-wrap" style="background:#E8F0FE"><svg width="16" height="16" fill="none" stroke="#2A6DD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="txn-info"><div class="txn-name">EUCL Electricity</div><div class="txn-meta">Today, 08:14 · <span class="txn-cb">+60 RWF</span></div></div><div class="txn-right"><div class="txn-amount out">-6,000</div><div class="txn-status">Done</div></div></div>
+          <div class="txn-item"><div class="txn-stripe" style="background:#F0A500"></div><div class="txn-icon-wrap" style="background:#FFF4E0"><svg width="16" height="16" fill="none" stroke="#7A5100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div><div class="txn-info"><div class="txn-name">MTN Airtime</div><div class="txn-meta">Yesterday · <span class="txn-cb">+20 RWF</span></div></div><div class="txn-right"><div class="txn-amount out">-2,000</div><div class="txn-status">Done</div></div></div>
+          <div class="txn-item"><div class="txn-stripe" style="background:#1DB368"></div><div class="txn-icon-wrap" style="background:#E2F7ED"><svg width="16" height="16" fill="none" stroke="#0F3D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="txn-info"><div class="txn-name">MoMo Deposit</div><div class="txn-meta">Mon, Apr 18</div></div><div class="txn-right"><div class="txn-amount in">+20,000</div><div class="txn-status">Received</div></div></div>
+          <div class="txn-item"><div class="txn-stripe" style="background:#7C3AED"></div><div class="txn-icon-wrap" style="background:#F3EEFF"><svg width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="txn-info"><div class="txn-name">Sent · Patrick K.</div><div class="txn-meta">Sun, Apr 17</div></div><div class="txn-right"><div class="txn-amount out">-5,000</div><div class="txn-status">Done</div></div></div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item active"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><span class="nav-lbl">Home</span></button>
+        <button class="nav-item" onclick="goTo('send')"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div><span class="nav-lbl">Send</span></button>
+        <button class="nav-item" onclick="goTo('airtime')"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div><span class="nav-lbl">Pay</span></button>
+        <button class="nav-item" onclick="goTo('statement')"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><span class="nav-lbl">Statements</span></button>
+        <button class="nav-item"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><span class="nav-lbl">Profile</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEND MONEY v2 — contacts + phone number input -->
+  <div class="screen" id="send">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+      <div class="screen-header"><button class="back-btn" onclick="goTo('home')"><svg width="17" height="17" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><div class="screen-h-title">Send money</div><span class="new-badge">Updated</span></div>
+
+      <!-- Mode tabs -->
+      <div class="send-mode-tabs">
+        <button class="mode-tab active" onclick="switchSendMode('contacts',this)">📋 Contacts</button>
+        <button class="mode-tab" onclick="switchSendMode('phone',this)">📞 Phone number</button>
+      </div>
+
+      <!-- Contacts panel -->
+      <div class="send-panel active" id="panel-contacts">
+        <div class="contacts-scroll">
+          <div class="contact-chip sel" onclick="selContact(this,'Patrick K.')"><div class="contact-av" style="background:#7C3AED">PK</div><span class="contact-nm">Patrick</span></div>
+          <div class="contact-chip" onclick="selContact(this,'Claudine M.')"><div class="contact-av" style="background:#D4397A">CM</div><span class="contact-nm">Claudine</span></div>
+          <div class="contact-chip" onclick="selContact(this,'Jean P.')"><div class="contact-av" style="background:#1DB368">JP</div><span class="contact-nm">Jean</span></div>
+          <div class="contact-chip" onclick="selContact(this,'Alice N.')"><div class="contact-av" style="background:#F0A500">AN</div><span class="contact-nm">Alice</span></div>
+          <div class="contact-chip"><div class="contact-av new-contact-av"><svg width="18" height="18" fill="none" stroke="#B0CCB9" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><span class="contact-nm">New</span></div>
+        </div>
+        <div class="amount-display-card">
+          <div class="to-label-sm">Sending to</div>
+          <div class="to-name-display" id="send-to-contacts">Patrick K.</div>
+          <div class="amount-big"><span class="amount-curr-sm">RWF </span><span id="contacts-amt">5,000</span></div>
+          <div class="cb-preview"><svg width="12" height="12" fill="none" stroke="#7A5100" stroke-width="2.5" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span class="cb-preview-text">Earn <span id="contacts-cb">+50 RWF</span> cashback</span></div>
+        </div>
+        <div class="numpad">
+          <button class="num-key" onclick="contactsNum('1')">1</button><button class="num-key" onclick="contactsNum('2')">2</button><button class="num-key" onclick="contactsNum('3')">3</button>
+          <button class="num-key" onclick="contactsNum('4')">4</button><button class="num-key" onclick="contactsNum('5')">5</button><button class="num-key" onclick="contactsNum('6')">6</button>
+          <button class="num-key" onclick="contactsNum('7')">7</button><button class="num-key" onclick="contactsNum('8')">8</button><button class="num-key" onclick="contactsNum('9')">9</button>
+          <button class="num-key special" onclick="contactsNum('000')">000</button><button class="num-key" onclick="contactsNum('0')">0</button><button class="num-key special" onclick="contactsDel()">⌫</button>
+        </div>
+        <button class="send-btn" onclick="goTo('success')">Send 5,000 RWF to Patrick</button>
+      </div>
+
+      <!-- Phone number panel -->
+      <div class="send-panel" id="panel-phone">
+        <div class="phone-input-panel">
+          <div class="phone-input-label">Recipient phone number</div>
+          <div class="phone-input-wrap">
+            <div class="country-flag">🇷🇼 +250</div>
+            <input class="phone-number-input" type="tel" placeholder="078 000 0000" maxlength="12" id="phoneNumInput" oninput="updatePhoneSend()">
+          </div>
+        </div>
+        <div class="recent-numbers">
+          <div class="recent-label">Recent numbers</div>
+          <div class="recent-item" onclick="fillPhone('0781234567','Patrick K.')"><div class="recent-av" style="background:#7C3AED">PK</div><div class="recent-info"><div class="recent-name">Patrick K.</div><div class="recent-phone">+250 781 234 567</div></div><span class="recent-arrow">›</span></div>
+          <div class="recent-item" onclick="fillPhone('0724567890','Jean P.')"><div class="recent-av" style="background:#1DB368">JP</div><div class="recent-info"><div class="recent-name">Jean P.</div><div class="recent-phone">+250 724 567 890</div></div><span class="recent-arrow">›</span></div>
+          <div class="recent-item" onclick="fillPhone('0788001122','Unknown')"><div class="recent-av" style="background:#aaa">?</div><div class="recent-info"><div class="recent-name">Unknown number</div><div class="recent-phone">+250 788 001 122</div></div><span class="recent-arrow">›</span></div>
+        </div>
+        <div class="amount-display-card">
+          <div class="to-label-sm">Sending to</div>
+          <div class="to-name-display" id="send-to-phone">Patrick K. · +250781234567</div>
+          <div class="amount-big"><span class="amount-curr-sm">RWF </span><span id="phone-amt">5,000</span></div>
+          <div class="cb-preview"><svg width="12" height="12" fill="none" stroke="#7A5100" stroke-width="2.5" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span class="cb-preview-text">Earn <span id="phone-cb">+50 RWF</span> cashback</span></div>
+        </div>
+        <button class="send-btn" onclick="goTo('success')">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AIRTIME v2 — quick chips + keyboard entry -->
+  <div class="screen" id="airtime">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+      <div class="screen-header"><button class="back-btn" onclick="goTo('home')"><svg width="17" height="17" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><div class="screen-h-title">Buy airtime</div><span class="new-badge">Updated</span></div>
+      <div class="network-cards">
+        <div class="net-card sel" id="mtn" onclick="selNet('mtn')"><div class="net-badge" style="background:#F0A500">MTN</div><div class="net-name">MTN Rwanda</div><div class="net-sub">Prepaid top-up</div></div>
+        <div class="net-card" id="airtel" onclick="selNet('airtel')"><div class="net-badge" style="background:#E84040">Air</div><div class="net-name">Airtel Rwanda</div><div class="net-sub">Prepaid top-up</div></div>
+      </div>
+      <!-- Amount mode tabs -->
+      <div class="amt-mode-tabs" style="margin-bottom:8px">
+        <button class="amt-tab active" onclick="switchAmtMode('chips',this)">Quick amounts</button>
+        <button class="amt-tab" onclick="switchAmtMode('keyboard',this)">Enter amount</button>
+      </div>
+      <!-- Quick chips -->
+      <div class="amt-chips-panel active" id="chips-panel">
+        <div class="amt-chips">
+          <div class="amt-chip" onclick="selChip(this,500)"><span class="amt-val">500</span><span class="amt-cb">+5 RWF</span></div>
+          <div class="amt-chip sel" onclick="selChip(this,1000)"><span class="amt-val">1,000</span><span class="amt-cb">+10 RWF</span></div>
+          <div class="amt-chip" onclick="selChip(this,2000)"><span class="amt-val">2,000</span><span class="amt-cb">+20 RWF</span></div>
+          <div class="amt-chip" onclick="selChip(this,3000)"><span class="amt-val">3,000</span><span class="amt-cb">+30 RWF</span></div>
+          <div class="amt-chip" onclick="selChip(this,5000)"><span class="amt-val">5,000</span><span class="amt-cb">+50 RWF</span></div>
+          <div class="amt-chip" onclick="selChip(this,10000)"><span class="amt-val">10,000</span><span class="amt-cb">+100 RWF</span></div>
+        </div>
+      </div>
+      <!-- Keyboard entry -->
+      <div class="amt-keyboard-panel" id="keyboard-panel">
+        <div class="custom-amt-display">
+          <div class="custom-amt-label">Enter amount</div>
+          <div class="custom-amt-value"><span class="custom-amt-currency">RWF </span><span id="kbAmtDisplay">0</span></div>
+          <div class="custom-cb-hint" id="kbCbHint">Enter an amount to see cashback</div>
+        </div>
+        <div class="amt-numpad">
+          <button class="amt-num-key" onclick="kbPress('1')">1</button><button class="amt-num-key" onclick="kbPress('2')">2</button><button class="amt-num-key" onclick="kbPress('3')">3</button>
+          <button class="amt-num-key" onclick="kbPress('4')">4</button><button class="amt-num-key" onclick="kbPress('5')">5</button><button class="amt-num-key" onclick="kbPress('6')">6</button>
+          <button class="amt-num-key" onclick="kbPress('7')">7</button><button class="amt-num-key" onclick="kbPress('8')">8</button><button class="amt-num-key" onclick="kbPress('9')">9</button>
+          <button class="amt-num-key" onclick="kbPress('000')" style="font-size:14px;color:var(--t2)">000</button><button class="amt-num-key" onclick="kbPress('0')">0</button><button class="amt-num-key del" onclick="kbDel()">⌫</button>
+        </div>
+      </div>
+      <div class="airtime-footer">
+        <div class="airtime-summary-row"><span class="sum-key">Network</span><span class="sum-val" id="selNetDisplay">MTN Rwanda</span></div>
+        <div class="airtime-summary-row"><span class="sum-key">Amount</span><span class="sum-val" id="airtimeAmt">1,000 RWF</span></div>
+        <div class="airtime-summary-row"><span class="sum-key">Cashback earned</span><span class="sum-val gold" id="airtimeCb">+10 RWF</span></div>
+        <button class="buy-btn" onclick="goTo('success')" id="buyBtn">Buy 1,000 RWF airtime</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIMITS & TIERS -->
+  <div class="screen" id="limits">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+      <div class="tier-header">
+        <div class="pattern-bg"></div>
+        <div style="height:10px"></div>
+        <div class="tier-header-content">
+          <div class="tier-title">Transaction limits</div>
+          <div class="tier-sub">Your limits grow as you verify your identity. Fully verified users have no practical limit.</div>
+        </div>
+      </div>
+      <div class="tier-cards">
+        <div style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;padding:2px 2px 8px">Your current tier</div>
+        <div class="tier-card current">
+          <div class="tier-card-header"><span class="tier-name">Tier 1 — Basic KYC</span><span class="tier-badge" style="background:var(--g9);color:var(--g5)">ACTIVE</span></div>
+          <div class="tier-limits-grid">
+            <div class="tier-limit-item"><div class="tier-limit-label">Per transaction</div><div class="tier-limit-value">500,000 RWF</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Daily limit</div><div class="tier-limit-value">1,000,000 RWF</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Monthly limit</div><div class="tier-limit-value">5,000,000 RWF</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Wallet balance</div><div class="tier-limit-value">2,000,000 RWF</div></div>
+          </div>
+          <div class="tier-requirement">Requires: <strong>Phone number + National ID photo</strong></div>
+        </div>
+        <div style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;padding:8px 2px">Upgrade to unlock higher limits</div>
+        <div class="tier-card">
+          <div class="tier-card-header"><span class="tier-name">Tier 2 — Full KYC</span><span class="tier-badge" style="background:#E8F0FE;color:#2A6DD9">UPGRADE</span></div>
+          <div class="tier-limits-grid">
+            <div class="tier-limit-item"><div class="tier-limit-label">Per transaction</div><div class="tier-limit-value">5,000,000 RWF</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Daily limit</div><div class="tier-limit-value">10,000,000 RWF</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Monthly limit</div><div class="tier-limit-value">Unlimited</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Wallet balance</div><div class="tier-limit-value">20,000,000 RWF</div></div>
+          </div>
+          <div class="tier-requirement">Requires: <strong>NIDA verification + Selfie + Address proof</strong></div>
+        </div>
+        <div class="tier-card">
+          <div class="tier-card-header"><span class="tier-name">Tier 3 — Business</span><span class="tier-badge" style="background:var(--gold-l);color:var(--gold-d)">BUSINESS</span></div>
+          <div class="tier-limits-grid">
+            <div class="tier-limit-item"><div class="tier-limit-label">Per transaction</div><div class="tier-limit-value">Unlimited</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Daily limit</div><div class="tier-limit-value">Unlimited</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Monthly limit</div><div class="tier-limit-value">Unlimited</div></div>
+            <div class="tier-limit-item"><div class="tier-limit-label">Wallet balance</div><div class="tier-limit-value">Unlimited</div></div>
+          </div>
+          <div class="tier-requirement">Requires: <strong>RDB business registration + Director ID + BNR approval</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTHLY STATEMENT -->
+  <div class="screen" id="statement">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+      <div class="screen-header"><button class="back-btn" onclick="goTo('home')"><svg width="17" height="17" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><div class="screen-h-title">Monthly statement</div><span class="new-badge">New</span></div>
+      <div class="stmt-header-card">
+        <div class="pattern-bg"></div>
+        <div class="stmt-month-selector">
+          <button class="stmt-nav-btn">‹</button>
+          <div class="stmt-month-name">April 2024</div>
+          <button class="stmt-nav-btn">›</button>
+        </div>
+        <div class="stmt-stats">
+          <div class="stmt-stat"><div class="stmt-stat-val">-48,200</div><div class="stmt-stat-label">Total spent</div></div>
+          <div class="stmt-stat"><div class="stmt-stat-val">+20,000</div><div class="stmt-stat-label">Received</div></div>
+          <div class="stmt-stat"><div class="stmt-stat-val" style="color:var(--gold)">1,240</div><div class="stmt-stat-label">Cashback</div></div>
+        </div>
+      </div>
+      <div class="stmt-download-row">
+        <button class="download-btn primary"><svg width="15" height="15" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download PDF</button>
+        <button class="download-btn"><svg width="15" height="15" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export CSV</button>
+        <button class="download-btn"><svg width="15" height="15" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> Share</button>
+      </div>
+      <div class="stmt-txn-list">
+        <div class="stmt-group-label">April 18</div>
+        <div class="stmt-item"><div class="stmt-icon" style="background:#E2F7ED"><svg width="16" height="16" fill="none" stroke="#0F3D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="stmt-info"><div class="stmt-name">MoMo Deposit</div><div class="stmt-date">9:12 AM · Deposit</div></div><div class="stmt-right"><div class="stmt-amount" style="color:var(--g6)">+20,000 RWF</div></div></div>
+        <div class="stmt-group-label">April 15</div>
+        <div class="stmt-item"><div class="stmt-icon" style="background:#E8F0FE"><svg width="16" height="16" fill="none" stroke="#2A6DD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="stmt-info"><div class="stmt-name">EUCL Electricity</div><div class="stmt-date">8:14 AM · Bill payment</div></div><div class="stmt-right"><div class="stmt-amount" style="color:var(--red)">-6,000 RWF</div><div class="stmt-cb-sm">+60 RWF cb</div></div></div>
+        <div class="stmt-item"><div class="stmt-icon" style="background:#FFF4E0"><svg width="16" height="16" fill="none" stroke="#7A5100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div><div class="stmt-info"><div class="stmt-name">MTN Airtime</div><div class="stmt-date">2:30 PM · Airtime</div></div><div class="stmt-right"><div class="stmt-amount" style="color:var(--red)">-2,000 RWF</div><div class="stmt-cb-sm">+20 RWF cb</div></div></div>
+        <div class="stmt-group-label">April 17</div>
+        <div class="stmt-item"><div class="stmt-icon" style="background:#F3EEFF"><svg width="16" height="16" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="stmt-info"><div class="stmt-name">Sent to Patrick K.</div><div class="stmt-date">7:05 PM · Transfer</div></div><div class="stmt-right"><div class="stmt-amount" style="color:var(--red)">-5,000 RWF</div><div class="stmt-cb-sm">+50 RWF cb</div></div></div>
+        <div class="stmt-group-label">April 10</div>
+        <div class="stmt-item"><div class="stmt-icon" style="background:#E8F4FE"><svg width="16" height="16" fill="none" stroke="#0B4A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div class="stmt-info"><div class="stmt-name">WASAC Water</div><div class="stmt-date">10:20 AM · Bill payment</div></div><div class="stmt-right"><div class="stmt-amount" style="color:var(--red)">-4,500 RWF</div><div class="stmt-cb-sm">+45 RWF cb</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="screen" id="success">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+      <div class="success-strip"><div class="pattern-bg"></div><div class="success-ring" style="z-index:2"><div class="success-check"><svg class="check-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div></div></div>
+      <div class="success-body">
+        <div class="success-title">Payment sent!</div>
+        <div class="success-sub">Processed instantly · AES-256 encrypted</div>
+        <div class="success-cb-card"><div class="success-cb-icon"><svg width="20" height="20" fill="none" stroke="#7A5100" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><div><div class="success-cb-lbl">Cashback earned</div><div class="success-cb-amt">+60 RWF</div></div><div style="margin-left:auto;font-size:10px;color:var(--gold-d);background:rgba(240,165,0,.1);padding:3px 8px;border-radius:100px;font-weight:600">Added ✓</div></div>
+        <div class="receipt-card">
+          <div class="receipt-header"><span class="receipt-header-label">Receipt</span><span class="receipt-header-id">#KB240415</span></div>
+          <div class="receipt-row"><span class="receipt-key">Service</span><span class="receipt-val">EUCL Electricity</span></div>
+          <div class="receipt-row"><span class="receipt-key">Amount</span><span class="receipt-val">6,000 RWF</span></div>
+          <div class="receipt-row"><span class="receipt-key">Date</span><span class="receipt-val">15 Apr · 09:41</span></div>
+          <div class="receipt-row"><span class="receipt-key">Security</span><span class="receipt-val secure">AES-256 · Verified ✓</span></div>
+        </div>
+        <div class="success-actions">
+          <button class="s-btn secondary" onclick="goTo('home')">Home</button>
+          <button class="s-btn primary">Share receipt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /phone -->
+
+<div class="legend-row">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--g6)"></div>✦ New / updated screens</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fff"></div>Tap all interactive elements</div>
+</div>
+
+<script>
+function goTo(id,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.snav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn){btn.classList.add('active')}
+  else{document.querySelectorAll('.snav-btn').forEach(b=>{if(b.textContent.toLowerCase().includes(id.replace('limits','limit').replace('statement','statement').replace('success','success').replace('airtime','airtime').replace('send','send').replace('home','home')))b.classList.add('active')})}
+}
+
+/* Send mode */
+function switchSendMode(mode,btn){
+  document.querySelectorAll('.mode-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.send-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+mode).classList.add('active');
+}
+function selContact(el,name){
+  document.querySelectorAll('#panel-contacts .contact-chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('send-to-contacts').textContent=name;
+}
+let cAmt='5000';
+function contactsNum(n){
+  if(cAmt==='0')cAmt=n; else cAmt+=n;
+  if(parseInt(cAmt)>9999999)cAmt='9999999';
+  const v=parseInt(cAmt)||0;
+  document.getElementById('contacts-amt').textContent=v.toLocaleString();
+  document.getElementById('contacts-cb').textContent='+'+Math.round(v*.01).toLocaleString()+' RWF';
+}
+function contactsDel(){cAmt=cAmt.slice(0,-1)||'0';contactsNum('');}
+
+function fillPhone(num,name){
+  document.getElementById('phoneNumInput').value=num;
+  document.getElementById('send-to-phone').textContent=name+' · +250'+num;
+}
+function updatePhoneSend(){
+  const ph=document.getElementById('phoneNumInput').value;
+  document.getElementById('send-to-phone').textContent=(ph?'Sending to +250'+ph:'Enter a phone number');
+}
+
+/* Airtime */
+let currentNet='MTN Rwanda';
+function selNet(id){
+  document.getElementById('mtn').classList.toggle('sel',id==='mtn');
+  document.getElementById('airtel').classList.toggle('sel',id==='airtel');
+  currentNet=id==='mtn'?'MTN Rwanda':'Airtel Rwanda';
+  document.getElementById('selNetDisplay').textContent=currentNet;
+}
+function switchAmtMode(mode,btn){
+  document.querySelectorAll('.amt-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('chips-panel').classList.toggle('active',mode==='chips');
+  document.getElementById('keyboard-panel').classList.toggle('active',mode==='keyboard');
+}
+function selChip(el,amt){
+  document.querySelectorAll('.amt-chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('airtimeAmt').textContent=amt.toLocaleString()+' RWF';
+  document.getElementById('airtimeCb').textContent='+'+Math.round(amt*.01).toLocaleString()+' RWF';
+  document.getElementById('buyBtn').textContent='Buy '+amt.toLocaleString()+' RWF airtime';
+}
+let kbAmt='0';
+function kbPress(n){
+  if(kbAmt==='0')kbAmt=n; else kbAmt+=n;
+  if(parseInt(kbAmt)>9999999)kbAmt='9999999';
+  updateKb();
+}
+function kbDel(){kbAmt=kbAmt.slice(0,-1)||'0';updateKb();}
+function updateKb(){
+  const v=parseInt(kbAmt)||0;
+  document.getElementById('kbAmtDisplay').textContent=v.toLocaleString();
+  const cb=Math.round(v*.01);
+  document.getElementById('kbCbHint').textContent=v>0?'You earn +'+cb.toLocaleString()+' RWF cashback':'Enter an amount to see cashback';
+  document.getElementById('airtimeAmt').textContent=v.toLocaleString()+' RWF';
+  document.getElementById('airtimeCb').textContent='+'+cb.toLocaleString()+' RWF';
+  document.getElementById('buyBtn').textContent=v>0?'Buy '+v.toLocaleString()+' RWF airtime':'Enter an amount';
+}
+</script>
+</body>
+</html>
