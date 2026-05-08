@@ -90,18 +90,54 @@ const login = async (req, res) => {
     }
 
     const user = result.rows[0];
-
+    
+     
+  if (user.locked_until && new Date(user.locked_until) > new Date()) {
+    return res.status(423).json({
+      message: "Account temporarily locked. Please try again later.",
+    });
+  }
     // Compare password
     const validPassword = await bcrypt.compare(
       password,
       user.password_hash
     );
 
-    if (!validPassword) {
-      return res.status(400).json({
-        message: "Invalid credentials",
+
+
+    // invalid password block 
+  if (!validPassword) {
+    const newAttempts = user.failed_login_attempts + 1;
+
+    if (newAttempts >= 5) {
+      await pool.query(
+        `
+        UPDATE users
+        SET failed_login_attempts = $1,
+            locked_until = now() + interval '15 minutes'
+        WHERE id = $2
+        `,
+        [newAttempts, user.id]
+      );
+
+      return res.status(423).json({
+        message: "Too many failed attempts. Account locked for 15 minutes.",
       });
     }
+
+    await pool.query(
+      `
+      UPDATE users
+      SET failed_login_attempts = $1
+      WHERE id = $2
+      `,
+      [newAttempts, user.id]
+    );
+
+    return res.status(400).json({
+      message: "Invalid credentials",
+    });
+  }
 
     // Generate token
     const token = jwt.sign(
@@ -132,6 +168,19 @@ const login = async (req, res) => {
         email: user.email,
       },
     });
+  
+    // Reset failed attempts on successful login
+
+    await pool.query(
+  `
+  UPDATE users
+  SET failed_login_attempts = 0,
+      locked_until = NULL,
+      last_login = now()
+  WHERE id = $1
+  `,
+  [user.id]
+);
 
   } catch (error) {
     console.error(error);

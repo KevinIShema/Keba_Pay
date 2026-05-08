@@ -11,7 +11,7 @@ const pool = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const walletRoutes = require("./routes/walletRoutes");
-
+const cashbackRoutes = require("./routes/cashbackRoutes");
 
 
 
@@ -19,13 +19,15 @@ const app = express();
 
 app.use(helmet());
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
+
 
 
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/wallet", walletRoutes);
+app.use("/api/cashback", cashbackRoutes);
 
 
 

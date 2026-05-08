@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const logAuditEvent = require("../utils/auditLogger");
+const { applyCashback } = require("../services/cashbackService");
 
 const getWalletBalance = async (req, res) => {
   try {
@@ -183,28 +184,31 @@ if (existingTxn.rows.length > 0) {
     );
 
     // Record sender transaction
-    await client.query(
-    `
-    INSERT INTO transactions
-    (
+    const senderTxnResult = await client.query(
+      `
+      INSERT INTO transactions
+      (
         wallet_id,
         related_wallet_id,
         amount,
         type,
         status,
         idempotency_key
-    )
-    VALUES ($1, $2, $3, $4, $5, $6)
-    `,
-    [
+      )
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING *
+      `,
+      [
         senderWallet.id,
         receiver.wallet_id,
         amount,
         "transfer",
         "completed",
         idempotency_key,
-    ]
+      ]
     );
+
+    const senderTransaction = senderTxnResult.rows[0];
 
     // Record receiver transaction
     await client.query(
@@ -228,6 +232,16 @@ if (existingTxn.rows.length > 0) {
       ]
     );
 
+
+    const cashback = await applyCashback({
+      client,
+      userId: senderUserId,
+      walletId: senderWallet.id,
+      transactionId: senderTransaction.id,
+      transactionType: "transfer",
+      amount,
+    });
+
     // Commit transaction
     await client.query("COMMIT");
 
@@ -245,6 +259,7 @@ if (existingTxn.rows.length > 0) {
 
     res.json({
       message: "Transfer successful",
+      cashback,
     });
 
   } catch (error) {

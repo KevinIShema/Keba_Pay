@@ -6,7 +6,7 @@ const { body, validationResult } = require("express-validator");
 const sendMoneyValidation = [
   body("receiver_phone")
     .trim()
-    .isLength({ min: 10, max: 15 })
+    .matches(/^0[7][0-9]{8}$/)
     .withMessage("Invalid receiver phone number"),
 
   body("amount")

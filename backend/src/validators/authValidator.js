@@ -8,12 +8,14 @@ const registerValidation = [
 
   body("phone_number")
     .trim()
-    .isLength({ min: 10, max: 15 })
-    .withMessage("Invalid phone number"),
+    .matches(/^0[7][0-9]{8}$/)
+    .withMessage("Invalid Rwanda phone number"),
 
   body("email")
+    // .optional()
     .isEmail()
-    .withMessage("Invalid email"),
+    .withMessage("Invalid email")
+    .normalizeEmail(),
 
   body("password")
     .isLength({ min: 8 })
