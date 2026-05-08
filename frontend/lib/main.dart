@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'features/home/home_screen.dart';
+
+import 'features/auth/login_screen.dart';
 
 void main() {
   runApp(
@@ -18,7 +19,7 @@ class KebaPayApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Keba Pay',
-      home: const HomeScreen(),
+      home: const LoginScreen(),
     );
   }
 }

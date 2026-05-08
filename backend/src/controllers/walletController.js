@@ -1,6 +1,7 @@
 const pool = require("../config/db");
 const logAuditEvent = require("../utils/auditLogger");
 const { applyCashback } = require("../services/cashbackService");
+const { createNotification } = require("../services/notificationService");
 
 const getWalletBalance = async (req, res) => {
   try {
@@ -232,6 +233,7 @@ if (existingTxn.rows.length > 0) {
       ]
     );
 
+// cashback processing
 
     const cashback = await applyCashback({
       client,
@@ -242,6 +244,55 @@ if (existingTxn.rows.length > 0) {
       amount,
     });
 
+
+
+    //  Create notification for receiver and sender
+
+  await createNotification({
+    client,
+    userId: senderUserId,
+    title: "Money sent",
+    message: `You sent ${amount} RWF successfully.`,
+    type: "money_sent",
+    metadata: {
+      amount,
+      receiver_phone,
+      transaction_id: senderTransaction.id,
+    },
+  });
+
+  await createNotification({
+    client,
+    userId: receiver.id,
+    title: "Money received",
+    message: `You received ${amount} RWF.`,
+    type: "money_received",
+    metadata: {
+      amount,
+      sender_wallet_id: senderWallet.id,
+      transaction_id: senderTransaction.id,
+    },
+  });
+
+
+  //  Cashback notification
+
+
+
+  if (cashback) {
+    await createNotification({
+      client,
+      userId: senderUserId,
+      title: "Cashback earned",
+      message: `You earned ${cashback.amount} RWF cashback.`,
+      type: "cashback_earned",
+      metadata: {
+        cashback_id: cashback.id,
+        amount: cashback.amount,
+        transaction_id: senderTransaction.id,
+      },
+    });
+  }
     // Commit transaction
     await client.query("COMMIT");
 

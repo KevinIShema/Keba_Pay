@@ -12,6 +12,7 @@ const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const walletRoutes = require("./routes/walletRoutes");
 const cashbackRoutes = require("./routes/cashbackRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 
 
 
@@ -28,6 +29,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/cashback", cashbackRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 
 
