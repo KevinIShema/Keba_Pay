@@ -8,6 +8,7 @@ class SendMoneyService {
   Future<Map<String, dynamic>> sendMoney({
     required String receiverPhone,
     required int amount,
+    required String transactionPin,
   }) async {
     final token = await SecureStorage.getToken();
     final idempotencyKey = const Uuid().v4();
@@ -22,6 +23,9 @@ class SendMoneyService {
         "receiver_phone": receiverPhone,
         "amount": amount,
         "idempotency_key": idempotencyKey,
+        "transaction_pin": transactionPin,
+          
+        
       }),
     );
 

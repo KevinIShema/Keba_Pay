@@ -2,6 +2,7 @@ const pool = require("../config/db");
 const logAuditEvent = require("../utils/auditLogger");
 const { applyCashback } = require("../services/cashbackService");
 const { createNotification } = require("../services/notificationService");
+const bcrypt = require("bcrypt");
 
 const getWalletBalance = async (req, res) => {
   try {
@@ -12,6 +13,7 @@ const getWalletBalance = async (req, res) => {
       SELECT 
         id,
         balance,
+        cashback_balance,
         currency,
         created_at
       FROM wallets
@@ -27,7 +29,6 @@ const getWalletBalance = async (req, res) => {
     }
 
     res.json(result.rows[0]);
-
   } catch (error) {
     console.error(error);
 
@@ -37,29 +38,16 @@ const getWalletBalance = async (req, res) => {
   }
 };
 
-
-
-
-
-
-
-
-// send money ENGINE 
-
+// SEND MONEY ENGINE
 const sendMoney = async (req, res) => {
   const client = await pool.connect();
 
   try {
     const senderUserId = req.user.userId;
 
-    const {
-      receiver_phone,
-      amount,
-      idempotency_key,
-    } = req.body;
+    const { receiver_phone, amount, idempotency_key, transaction_pin } = req.body;
 
-    // Validation
-    if (!receiver_phone || !amount) {
+    if (!receiver_phone || !amount || !idempotency_key || !transaction_pin) {
       return res.status(400).json({
         message: "Missing required fields",
       });
@@ -71,46 +59,86 @@ const sendMoney = async (req, res) => {
       });
     }
 
-// Transfer limits
-
     const MIN_TRANSFER_AMOUNT = 100;
-const MAX_TRANSFER_AMOUNT = 1000000;
+    const MAX_TRANSFER_AMOUNT = 1000000;
 
-if (amount < MIN_TRANSFER_AMOUNT) {
-  return res.status(400).json({
-    message: `Minimum transfer amount is ${MIN_TRANSFER_AMOUNT} RWF`,
-  });
-}
+    if (amount < MIN_TRANSFER_AMOUNT) {
+      return res.status(400).json({
+        message: `Minimum transfer amount is ${MIN_TRANSFER_AMOUNT} RWF`,
+      });
+    }
 
-if (amount > MAX_TRANSFER_AMOUNT) {
-  return res.status(400).json({
-    message: `Maximum transfer amount is ${MAX_TRANSFER_AMOUNT} RWF`,
-  });
-}
+    if (amount > MAX_TRANSFER_AMOUNT) {
+      return res.status(400).json({
+        message: `Maximum transfer amount is ${MAX_TRANSFER_AMOUNT} RWF`,
+      });
+    }
 
-    // Start DB transaction
     await client.query("BEGIN");
 
+
+    // Check if sender has set a transaction PIN
+
+
+
+    const pinResult = await client.query(
+      `
+      SELECT transaction_pin_hash, transaction_pin_set
+      FROM users
+      WHERE id = $1
+      `,
+      [senderUserId]
+    );
+
+    const pinUser = pinResult.rows[0];
+
+    if (!pinUser || !pinUser.transaction_pin_set) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        message: "Transaction PIN not set",
+      });
+    }
+
+    const validPin = await bcrypt.compare(
+      transaction_pin,
+      pinUser.transaction_pin_hash
+    );
+
+    if (!validPin) {
+      await client.query("ROLLBACK");
+
+      return res.status(401).json({
+        message: "Invalid transaction PIN",
+      });
+    }
+
+
+
+
+
+
+
+    // Idempotency check - ensure the same transfer isn't processed multiple times if the client retries due to network issues or timeouts
     const existingTxn = await client.query(
-  `
-  SELECT *
-  FROM transactions
-  WHERE idempotency_key = $1
-  LIMIT 1
-  `,
-  [idempotency_key]
-);
+      `
+      SELECT *
+      FROM transactions
+      WHERE idempotency_key = $1
+      LIMIT 1
+      `,
+      [idempotency_key]
+    );
 
-if (existingTxn.rows.length > 0) {
-  await client.query("ROLLBACK");
+    if (existingTxn.rows.length > 0) {
+      await client.query("ROLLBACK");
 
-  return res.status(200).json({
-    message: "Duplicate request ignored",
-    transaction: existingTxn.rows[0],
-  });
-}
+      return res.status(200).json({
+        message: "Duplicate request ignored",
+        transaction: existingTxn.rows[0],
+      });
+    }
 
-    // Sender wallet
     const senderWalletResult = await client.query(
       `
       SELECT wallets.*
@@ -122,16 +150,29 @@ if (existingTxn.rows.length > 0) {
       [senderUserId]
     );
 
+    if (senderWalletResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(404).json({
+        message: "Sender wallet not found",
+      });
+    }
+
     const senderWallet = senderWalletResult.rows[0];
 
-    // Receiver user
     const receiverResult = await client.query(
       `
-      SELECT users.id, wallets.id AS wallet_id
+      SELECT 
+        users.id,
+        users.full_name,
+        users.phone_number,
+        users.kyc_status,
+        wallets.id AS wallet_id
       FROM users
       JOIN wallets
       ON users.id = wallets.user_id
       WHERE users.phone_number = $1
+        AND users.is_active = TRUE
       `,
       [receiver_phone]
     );
@@ -146,7 +187,6 @@ if (existingTxn.rows.length > 0) {
 
     const receiver = receiverResult.rows[0];
 
-    // Prevent self transfer
     if (receiver.id === senderUserId) {
       await client.query("ROLLBACK");
 
@@ -155,8 +195,7 @@ if (existingTxn.rows.length > 0) {
       });
     }
 
-    // Balance check
-    if (senderWallet.balance < amount) {
+    if (Number(senderWallet.balance) < Number(amount)) {
       await client.query("ROLLBACK");
 
       return res.status(400).json({
@@ -164,27 +203,26 @@ if (existingTxn.rows.length > 0) {
       });
     }
 
-    // Deduct sender balance
     await client.query(
       `
       UPDATE wallets
-      SET balance = balance - $1
+      SET balance = balance - $1,
+          updated_at = now()
       WHERE id = $2
       `,
       [amount, senderWallet.id]
     );
 
-    // Add receiver balance
     await client.query(
       `
       UPDATE wallets
-      SET balance = balance + $1
+      SET balance = balance + $1,
+          updated_at = now()
       WHERE id = $2
       `,
       [amount, receiver.wallet_id]
     );
 
-    // Record sender transaction
     const senderTxnResult = await client.query(
       `
       INSERT INTO transactions
@@ -194,9 +232,10 @@ if (existingTxn.rows.length > 0) {
         amount,
         type,
         status,
-        idempotency_key
+        idempotency_key,
+        metadata
       )
-      VALUES ($1, $2, $3, $4, $5, $6)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING *
       `,
       [
@@ -206,12 +245,16 @@ if (existingTxn.rows.length > 0) {
         "transfer",
         "completed",
         idempotency_key,
+        {
+          receiver_user_id: receiver.id,
+          receiver_name: receiver.full_name,
+          receiver_phone: receiver.phone_number,
+        },
       ]
     );
 
     const senderTransaction = senderTxnResult.rows[0];
 
-    // Record receiver transaction
     await client.query(
       `
       INSERT INTO transactions
@@ -220,9 +263,10 @@ if (existingTxn.rows.length > 0) {
         related_wallet_id,
         amount,
         type,
-        status
+        status,
+        metadata
       )
-      VALUES ($1, $2, $3, $4, $5)
+      VALUES ($1, $2, $3, $4, $5, $6)
       `,
       [
         receiver.wallet_id,
@@ -230,10 +274,12 @@ if (existingTxn.rows.length > 0) {
         amount,
         "deposit",
         "completed",
+        {
+          sender_user_id: senderUserId,
+          sender_wallet_id: senderWallet.id,
+        },
       ]
     );
-
-// cashback processing
 
     const cashback = await applyCashback({
       client,
@@ -244,75 +290,78 @@ if (existingTxn.rows.length > 0) {
       amount,
     });
 
-
-
-    //  Create notification for receiver and sender
-
-  await createNotification({
-    client,
-    userId: senderUserId,
-    title: "Money sent",
-    message: `You sent ${amount} RWF successfully.`,
-    type: "money_sent",
-    metadata: {
-      amount,
-      receiver_phone,
-      transaction_id: senderTransaction.id,
-    },
-  });
-
-  await createNotification({
-    client,
-    userId: receiver.id,
-    title: "Money received",
-    message: `You received ${amount} RWF.`,
-    type: "money_received",
-    metadata: {
-      amount,
-      sender_wallet_id: senderWallet.id,
-      transaction_id: senderTransaction.id,
-    },
-  });
-
-
-  //  Cashback notification
-
-
-
-  if (cashback) {
     await createNotification({
       client,
       userId: senderUserId,
-      title: "Cashback earned",
-      message: `You earned ${cashback.amount} RWF cashback.`,
-      type: "cashback_earned",
+      title: "Money sent",
+      message: `You sent ${amount} RWF successfully.`,
+      type: "money_sent",
       metadata: {
-        cashback_id: cashback.id,
-        amount: cashback.amount,
+        amount,
+        receiver_phone,
+        receiver_name: receiver.full_name,
         transaction_id: senderTransaction.id,
       },
     });
-  }
-    // Commit transaction
+
+    await createNotification({
+      client,
+      userId: receiver.id,
+      title: "Money received",
+      message: `You received ${amount} RWF.`,
+      type: "money_received",
+      metadata: {
+        amount,
+        sender_wallet_id: senderWallet.id,
+        transaction_id: senderTransaction.id,
+      },
+    });
+
+    if (cashback) {
+      await createNotification({
+        client,
+        userId: senderUserId,
+        title: "Cashback earned",
+        message: `You earned ${cashback.amount} RWF cashback.`,
+        type: "cashback_earned",
+        metadata: {
+          cashback_id: cashback.id,
+          amount: cashback.amount,
+          transaction_id: senderTransaction.id,
+        },
+      });
+    }
+
     await client.query("COMMIT");
 
-    // Audit log
     await logAuditEvent({
-    userId: senderUserId,
-    action: "MONEY_TRANSFER_SUCCESS",
-    req,
-    metadata: {
-      receiver_phone,
-      amount,
-      idempotency_key,
-    },
-  });
+      userId: senderUserId,
+      action: "MONEY_TRANSFER_SUCCESS",
+      req,
+      metadata: {
+        receiver_phone,
+        receiver_name: receiver.full_name,
+        amount,
+        idempotency_key,
+        transaction_id: senderTransaction.id,
+      },
+    });
 
     res.json({
       message: "Transfer successful",
+      transaction: {
+        id: senderTransaction.id,
+        amount,
+        receiver_phone: receiver.phone_number,
+        receiver_name: receiver.full_name,
+        receiver_user_id: receiver.id,
+        receiver_wallet_id: receiver.wallet_id,
+        status: senderTransaction.status,
+        type: senderTransaction.type,
+        created_at: senderTransaction.created_at,
+      },
       cashback,
     });
-
   } catch (error) {
     await client.query("ROLLBACK");
 
@@ -321,18 +370,15 @@ if (existingTxn.rows.length > 0) {
     res.status(500).json({
       message: "Server error",
     });
-
   } finally {
     client.release();
   }
 };
 
-
 const getTransactionHistory = async (req, res) => {
   try {
     const userId = req.user.userId;
 
-    // Find user's wallet
     const walletResult = await pool.query(
       `
       SELECT id
@@ -350,7 +396,6 @@ const getTransactionHistory = async (req, res) => {
 
     const walletId = walletResult.rows[0].id;
 
-    // Get transactions
     const transactions = await pool.query(
       `
       SELECT
@@ -359,6 +404,7 @@ const getTransactionHistory = async (req, res) => {
         amount,
         type,
         status,
+        metadata,
         created_at
       FROM transactions
       WHERE wallet_id = $1
@@ -368,7 +414,6 @@ const getTransactionHistory = async (req, res) => {
     );
 
     res.json(transactions.rows);
-
   } catch (error) {
     console.error(error);
 
@@ -377,8 +422,6 @@ const getTransactionHistory = async (req, res) => {
     });
   }
 };
-
-
 
 module.exports = {
   getWalletBalance,

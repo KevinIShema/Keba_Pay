@@ -21,7 +21,7 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
   
   
   
-  
+  // 
   
   final sendMoneyService = SendMoneyService();
   final receiverService = ReceiverService();
@@ -76,17 +76,53 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
       isSuccess = false;
     });
 
+    final receiverPhone = phoneController.text.trim();
     final amount = int.tryParse(amountController.text.trim());
+
+    if (receiverPhone.isEmpty || amountController.text.trim().isEmpty) {
+      setState(() {
+        isLoading = false;
+        message = "Receiver phone and amount are required";
+        isSuccess = false;
+      });
+      return;
+    }
+
+    if (!RegExp(r'^07[0-9]{8}$').hasMatch(receiverPhone)) {
+      setState(() {
+        isLoading = false;
+        message = "Enter a valid Rwanda phone number";
+        isSuccess = false;
+      });
+      return;
+    }
 
     if (amount == null) {
       setState(() {
         isLoading = false;
         message = "Enter a valid amount";
+        isSuccess = false;
       });
       return;
     }
-    
-    //  verify receiver
+
+    if (amount < 100) {
+      setState(() {
+        isLoading = false;
+        message = "Minimum transfer amount is 100 RWF";
+        isSuccess = false;
+      });
+      return;
+    }
+
+    if (amount > 1000000) {
+      setState(() {
+        isLoading = false;
+        message = "Maximum transfer amount is 1,000,000 RWF";
+        isSuccess = false;
+      });
+      return;
+    }
 
     if (verifiedReceiver == null) {
       setState(() {
@@ -96,10 +132,21 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
       });
       return;
     }
-    
 
     // navigate to confirmation screen
 
+
+    Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const ContactPickerScreen(),
+    ),
+  );
+
+
+
+    // navigate to confirmation screen
+    
     final result = await Navigator.push(
       context,
       MaterialPageRoute(

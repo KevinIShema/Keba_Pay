@@ -5,7 +5,7 @@
 
 
     <application
-        android:label="frontend"
+        android:label="Keba Pay"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'auth_service.dart';
 import '../home/home_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -19,21 +20,47 @@ class _LoginScreenState extends State<LoginScreen> {
   String? errorMessage;
 
   Future<void> handleLogin() async {
+    
+    // basic validation
+    
+    if (phoneController.text.trim().isEmpty ||
+        passwordController.text.trim().isEmpty) {
+      setState(() {
+        errorMessage = "Phone number and password are required";
+      });
+      return;
+    }
+
+    if (!RegExp(r'^07[0-9]{8}$').hasMatch(phoneController.text.trim())) {
+      setState(() {
+        errorMessage = "Enter a valid Rwanda phone number";
+      });
+      return;
+    }
+
+
+
+
+
+
+
+
+    // this will call the login function in the auth service and handle the response
     setState(() {
       isLoading = true;
       errorMessage = null;
     });
 
-    final success = await authService.login(
-      phoneNumber: phoneController.text.trim(),
-      password: passwordController.text.trim(),
-    );
+    final result = await authService.login(
+    phoneNumber: phoneController.text.trim(),
+    password: passwordController.text.trim(),
+  );
 
     setState(() {
       isLoading = false;
     });
 
-    if (success && mounted) {
+    if (result["success"] == true && mounted) {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -42,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } else {
       setState(() {
-        errorMessage = "Invalid phone number or password";
+        errorMessage = result["message"];
       });
     }
   }
@@ -112,8 +139,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       textAlign: TextAlign.center,
                     ),
 
+                  
+                  
+                  
+                  
                   const SizedBox(height: 24),
-
                   ElevatedButton(
                     onPressed: isLoading ? null : handleLogin,
                     style: ElevatedButton.styleFrom(
@@ -123,6 +153,25 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? const CircularProgressIndicator()
                         : const Text("Login"),
                   ),
+
+
+
+
+                  // this is the button to navigate to the registration screen
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RegisterScreen(),
+                        ),
+                      );
+                    },
+                    child: const Text("Don't have an account? Create one"),
+                  ),
+
+
+
                 ],
               ),
             ),

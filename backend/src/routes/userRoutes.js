@@ -14,6 +14,7 @@ router.post("/verify-receiver", authMiddleware, verifyReceiver);
 router.get("/me", authMiddleware, async (req, res) => {
   try {
     const userId = req.user.userId;
+    
 
     const result = await pool.query(
       `
@@ -22,6 +23,8 @@ router.get("/me", authMiddleware, async (req, res) => {
         users.full_name,
         users.phone_number,
         users.email,
+        users.kyc_status,
+        users.transaction_pin_set,
         wallets.balance,
         wallets.currency
       FROM users

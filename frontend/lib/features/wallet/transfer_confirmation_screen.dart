@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'send_money_service.dart';
+import 'transfer_receipt_screen.dart';
 
 class TransferConfirmationScreen extends StatefulWidget {
   final Map<String, dynamic> receiver;
@@ -20,6 +21,9 @@ class _TransferConfirmationScreenState
     extends State<TransferConfirmationScreen> {
   final sendMoneyService = SendMoneyService();
 
+  // 🔥 PIN controller added
+  final pinController = TextEditingController();
+
   bool isLoading = false;
   String? message;
   bool isSuccess = false;
@@ -31,9 +35,24 @@ class _TransferConfirmationScreenState
       isSuccess = false;
     });
 
+    // validate PIN input
+    
+    final pin = pinController.text.trim();
+    if (!RegExp(r'^[0-9]{4}$').hasMatch(pin)) {
+      setState(() {
+        isLoading = false;
+        message = "Enter a valid 4-digit PIN";
+        isSuccess = false;
+      });
+      return;
+    }
+
+    //  call the send money service to perform the transfer with the provided PIN
+
     final result = await sendMoneyService.sendMoney(
       receiverPhone: widget.receiver["phone_number"],
       amount: widget.amount,
+      transactionPin: pin,
     );
 
     setState(() {
@@ -43,9 +62,21 @@ class _TransferConfirmationScreenState
     });
 
     if (result["success"] && mounted) {
-      Future.delayed(const Duration(seconds: 1), () {
+      final data = result["data"];
+
+      final receiptResult = await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => TransferReceiptScreen(
+            transaction: data["transaction"],
+            cashback: data["cashback"],
+          ),
+        ),
+      );
+
+      if (receiptResult == true && mounted) {
         Navigator.pop(context, true);
-      });
+      }
     }
   }
 
@@ -100,6 +131,19 @@ class _TransferConfirmationScreenState
               ),
             ),
 
+            const SizedBox(height: 20),
+
+            // 🔥 PIN INPUT FIELD
+            TextField(
+              controller: pinController,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: "Enter PIN",
+                border: OutlineInputBorder(),
+              ),
+            ),
+
             const Spacer(),
 
             if (message != null)
@@ -127,5 +171,12 @@ class _TransferConfirmationScreenState
         ),
       ),
     );
+  }
+
+  //  DISPOSE ADDED
+  @override
+  void dispose() {
+    pinController.dispose();
+    super.dispose();
   }
 }
