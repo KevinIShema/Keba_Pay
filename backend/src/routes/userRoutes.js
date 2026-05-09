@@ -1,8 +1,15 @@
 const express = require("express");
 const pool = require("../config/db");
 const authMiddleware = require("../middleware/authMiddleware");
+const { verifyReceiver } = require("../controllers/userController");
 
 const router = express.Router();
+
+
+router.post("/verify-receiver", authMiddleware, verifyReceiver);
+
+
+
 
 router.get("/me", authMiddleware, async (req, res) => {
   try {

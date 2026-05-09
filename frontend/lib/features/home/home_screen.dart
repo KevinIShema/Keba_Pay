@@ -120,8 +120,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(fontSize: 16, color: Colors.grey),
                   ),
                   
-
+                  // wallet balance section
                   
+                  const SizedBox(height: 8),
+                  Text(
+                    "$balance $currency",
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                
 
 
                   // this is the cashback balance section
@@ -152,18 +161,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 ElevatedButton(
                   onPressed: () async {
-                    await Navigator.push(
+                    final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (_) => const SendMoneyScreen(),
                       ),
                     );
 
-                    await loadWallet();
+                    if (result == true) {
+                      await loadWallet();
+                    }
                   },
                   child: const Text("Send Money"),
                 ),
-                  // show recent transactions here
+                                    
 
                   const SizedBox(height: 32),
                   const Text(
@@ -203,16 +214,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
 
-                  // show wallet balance here
+                  
 
-                  const SizedBox(height: 8),
-                  Text(
-                    "$balance $currency",
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  
                 ],
               ),
             ),
