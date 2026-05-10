@@ -87,10 +87,14 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
                           return const SizedBox.shrink();
                         }
 
-                        final contactName =
-                            (contact.displayName ?? "").isNotEmpty
-                                ? contact.displayName!
-                                : "Unknown Contact";
+                        // final contactName =
+                        //     (contact.displayName ?? "").isNotEmpty
+                        //         ? contact.displayName!
+                        //         : "Unknown Contact";
+
+                        final contactName = contact.displayName.isNotEmpty
+                            ? contact.displayName
+                            : "Unknown Contact";        
 
                   
 

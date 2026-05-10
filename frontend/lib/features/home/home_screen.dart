@@ -140,14 +140,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   // show unread notifications count here
 
                   InkWell(
-                    onTap: () {
-                      Navigator.push(
+                    onTap: () async {
+
+                      final result = await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => const NotificationScreen(),
                         ),
                       );
+
+                      await loadWallet();
                     },
+
                     child: Text(
                       "Unread notifications: $unreadCount",
                       style: const TextStyle(
