@@ -42,6 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final cashback = user?["cashback_balance"] ?? "0";
     final currency = user?["currency"] ?? "RWF";
     final pinSet = user?["transaction_pin_set"] == true;
+    final kycStatus = user?["kyc_status"] ?? "unverified";
 
     return Scaffold(
       appBar: AppBar(
@@ -162,6 +163,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
 
                   ////////////////////////
+                  ///
+                  ///
+                  // KYC status Card
+
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.verified_user),
+                      title: const Text("Verification Status"),
+                      subtitle: Text(kycStatus),
+                    ),
+                  ),
+                  //////
+                  
+                  
                 ],
               ),
             ),

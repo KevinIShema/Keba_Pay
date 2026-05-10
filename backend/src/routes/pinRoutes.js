@@ -8,6 +8,6 @@ const {
 const router = express.Router();
 
 router.post("/set", authMiddleware, setTransactionPin);
-router.patch("/change", authMiddleware, changeTransactionPin);
+// router.patch("/change", authMiddleware, changeTransactionPin);
 
 module.exports = router;

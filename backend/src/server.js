@@ -14,6 +14,7 @@ const walletRoutes = require("./routes/walletRoutes");
 const cashbackRoutes = require("./routes/cashbackRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const pinRoutes = require("./routes/pinRoutes");
+const kycRoutes = require("./routes/kycRoutes");
 
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json({ limit: "10kb" }));
 app.use("/api/pin", pinRoutes);
+app.use("/api/kyc", kycRoutes);
 
 
 

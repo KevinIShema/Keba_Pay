@@ -92,6 +92,9 @@ class _ContactPickerScreenState extends State<ContactPickerScreen> {
                                 ? contact.displayName!
                                 : "Unknown Contact";
 
+
+                        
+
                         return ListTile(
                           leading: const CircleAvatar(child: Icon(Icons.person)),
                           title: Text(contactName),

@@ -24,6 +24,7 @@ router.get("/me", authMiddleware, async (req, res) => {
         users.phone_number,
         users.email,
         users.kyc_status,
+        users.kyc_verified_at,
         users.transaction_pin_set,
         wallets.balance,
         wallets.currency
