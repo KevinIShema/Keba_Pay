@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'send_money_service.dart';
-import '../contacts/contact_picker_screen.dart';
 import 'receiver_service.dart';
 import 'transfer_confirmation_screen.dart';
-
-
-
+import '../../core/phone_utils.dart';
+import '../contacts/contact_picker_screen.dart';
 
 class SendMoneyScreen extends StatefulWidget {
   const SendMoneyScreen({super.key});
@@ -18,77 +16,96 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
   final phoneController = TextEditingController();
   final amountController = TextEditingController();
 
-  
-  
-  
-  // 
-  
   final sendMoneyService = SendMoneyService();
   final receiverService = ReceiverService();
 
   Map<String, dynamic>? verifiedReceiver;
   bool isVerifyingReceiver = false;
 
-  // verify receiver and check if registered on Keba Pay
-  Future<void> verifyReceiver() async {
-    final phone = phoneController.text.trim();
-
-    if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Enter phone number")),
-      );
-      return;
-    }
-
-    setState(() {
-      isVerifyingReceiver = true;
-    });
-
-    try {
-      final receiver = await receiverService.verifyReceiver(phone);
-      setState(() {
-        verifiedReceiver = receiver;
-        isVerifyingReceiver = false;
-      });
-    } catch (e) {
-      setState(() {
-        isVerifyingReceiver = false;
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Verification failed: $e")),
-        );
-      }
-    }
-  }
-
-
-
   bool isLoading = false;
   String? message;
   bool isSuccess = false;
 
-  // verify if the receiver is registered on Keba Pay
-  Future<void> handleSendMoney() async {
-    setState(() {
-      isLoading = true; 
-      message = null;
-      isSuccess = false;
-    });
+  @override
+  void dispose() {
+    phoneController.dispose();
+    amountController.dispose();
+    super.dispose();
+  }
 
-    final receiverPhone = phoneController.text.trim();
-    final amount = int.tryParse(amountController.text.trim());
+  /// Verify receiver using PhoneUtils and ReceiverService
+  /// 
+  Future<void> verifyReceiver() async {
+    final raw = phoneController.text.trim();
+    final cleanedPhone = PhoneUtils.cleanRwandaPhone(raw);
 
-    if (receiverPhone.isEmpty || amountController.text.trim().isEmpty) {
+    if (cleanedPhone.isEmpty) {
       setState(() {
-        isLoading = false;
-        message = "Receiver phone and amount are required";
+        message = "Enter phone number";
         isSuccess = false;
       });
       return;
     }
 
-    if (!RegExp(r'^07[0-9]{8}$').hasMatch(receiverPhone)) {
+    if (!PhoneUtils.isValidRwandaPhone(cleanedPhone)) {
+      setState(() {
+        message = "Enter a valid Rwanda phone number";
+        isSuccess = false;
+      });
+      return;
+    }
+
+    setState(() {
+      isVerifyingReceiver = true;
+      message = null;
+      isSuccess = false;
+    });
+
+    try {
+      final receiver = await receiverService.verifyReceiver(cleanedPhone);
+
+      if (!mounted) return;
+
+      setState(() {
+        verifiedReceiver = receiver;
+        phoneController.text = cleanedPhone; // keep cleaned phone in field
+        isVerifyingReceiver = false;
+        message = "Receiver verified";
+        isSuccess = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isVerifyingReceiver = false;
+        verifiedReceiver = null;
+        message = "Verification failed: ${e.toString()}";
+        isSuccess = false;
+      });
+    }
+  }
+
+  /// Handle send money flow: validate, require verification, then navigate to confirmation
+  Future<void> handleSendMoney() async {
+    setState(() {
+      isLoading = true;
+      message = null;
+      isSuccess = false;
+    });
+
+    final cleanedPhone = PhoneUtils.cleanRwandaPhone(phoneController.text.trim());
+    final amount = int.tryParse(amountController.text.trim());
+
+    // Basic validations
+    if (cleanedPhone.isEmpty) {
+      setState(() {
+        isLoading = false;
+        message = "Receiver phone is required";
+        isSuccess = false;
+      });
+      return;
+    }
+
+    if (!PhoneUtils.isValidRwandaPhone(cleanedPhone)) {
       setState(() {
         isLoading = false;
         message = "Enter a valid Rwanda phone number";
@@ -124,7 +141,8 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
       return;
     }
 
-    if (verifiedReceiver == null) {
+    if (verifiedReceiver == null ||
+        verifiedReceiver!["phone_number"]?.toString() != cleanedPhone) {
       setState(() {
         isLoading = false;
         message = "Please verify receiver before sending";
@@ -133,21 +151,8 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
       return;
     }
 
-    // navigate to confirmation screen
-
-
-    Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const ContactPickerScreen(),
-    ),
-  );
-
-
-
-    // navigate to confirmation screen
-    
-    final result = await Navigator.push(
+    // Navigate to confirmation screen
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => TransferConfirmationScreen(
@@ -157,24 +162,40 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
       ),
     );
 
+    if (!mounted) return;
+
     setState(() {
       isLoading = false;
     });
 
     if (result == true && mounted) {
+      // Optionally pop this screen and return true to previous
       Navigator.pop(context, true);
     }
   }
 
+  /// Choose contact from contact picker and populate phone field
+  /// 
+  Future<void> chooseContact() async {
+    final selectedContact = await Navigator.push<Map<String, dynamic>?>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ContactPickerScreen(),
+      ),
+    );
 
+    if (selectedContact != null && selectedContact["phone"] != null) {
+      final cleanedPhone = PhoneUtils.cleanRwandaPhone(
+        selectedContact["phone"].toString(),
+      );
 
-
-
-  @override
-  void dispose() {
-    phoneController.dispose();
-    amountController.dispose();
-    super.dispose();
+      setState(() {
+        phoneController.text = cleanedPhone;
+        verifiedReceiver = null;
+        message = null;
+        isSuccess = false;
+      });
+    }
   }
 
   @override
@@ -183,57 +204,56 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
       appBar: AppBar(
         title: const Text("Send Money"),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-
-
-
-
-            // button to pick contact from phone's contact list
-            // ElevatedButton.icon(
-            //   onPressed: () async {
-            //     final selectedContact = await Navigator.push(
-            //       context,
-            //       MaterialPageRoute(
-            //         builder: (_) => const ContactPickerScreen(),
-            //       ),
-            //     );
-
-            //     if (selectedContact != null) {
-            //       phoneController.text = selectedContact["phone"];
-            //     }
-            //   },
-            //   icon: const Icon(Icons.contacts),
-            //   label: const Text("Choose from contacts"),
-            // ),
-
-            
-            
-            
-            
-            
-            
+            ElevatedButton.icon(
+              onPressed: chooseContact,
+              icon: const Icon(Icons.contacts),
+              label: const Text("Choose from contacts"),
+            ),
             const SizedBox(height: 16),
-            // receiver phone number input
+
+            // Receiver phone number input
             TextField(
               controller: phoneController,
               keyboardType: TextInputType.phone,
+              onChanged: (value) {
+                final cleaned = PhoneUtils.cleanRwandaPhone(value);
+
+                // Only controller if cleaned differs to avoid cursor jump
+
+                if (cleaned != value) {
+                  phoneController.value = TextEditingValue(
+                    text: cleaned,
+                    selection: TextSelection.collapsed(offset: cleaned.length),
+                  );
+                }
+
+                setState(() {
+                  verifiedReceiver = null;
+                  message = null;
+                  isSuccess = false;
+                });
+              },
               decoration: const InputDecoration(
                 labelText: "Receiver phone number",
                 border: OutlineInputBorder(),
               ),
             ),
-            
-            
-            // button to verify if the receiver is registered on Keba Pay
 
             const SizedBox(height: 12),
+
+            // Verify receiver button
             ElevatedButton(
               onPressed: isVerifyingReceiver ? null : verifyReceiver,
               child: isVerifyingReceiver
-                  ? const CircularProgressIndicator()
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text("Verify Receiver"),
             ),
 
@@ -241,21 +261,19 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
               const SizedBox(height: 12),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.verified_user, color: Colors.green),
-                  title: Text(verifiedReceiver!["full_name"]),
+                  leading:
+                      const Icon(Icons.verified_user, color: Colors.green),
+                  title: Text(verifiedReceiver!["full_name"] ?? "Unknown"),
                   subtitle: Text(
-                    "${verifiedReceiver!["phone_number"]} • ${verifiedReceiver!["kyc_status"]}",
+                    "${verifiedReceiver!["phone_number"] ?? ''} • ${verifiedReceiver!["kyc_status"] ?? ''}",
                   ),
                 ),
               ),
             ],
 
-
-
-
-
-
             const SizedBox(height: 16),
+
+            // Amount input
             TextField(
               controller: amountController,
               keyboardType: TextInputType.number,
@@ -269,7 +287,11 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
             ElevatedButton(
               onPressed: isLoading ? null : handleSendMoney,
               child: isLoading
-                  ? const CircularProgressIndicator()
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Text("Send Money"),
             ),
 

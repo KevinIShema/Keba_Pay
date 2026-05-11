@@ -4,12 +4,13 @@ const pool = require("../config/db");
 const logAuditEvent = require("../utils/auditLogger");
 
 const register = async (req, res) => {
+  const client = await pool.connect();
+
   try {
     const { full_name, phone_number, email, password } = req.body;
 
-    // Check if user exists
-    const existingUser = await pool.query(
-      "SELECT * FROM users WHERE phone_number = $1 OR email = $2",
+    const existingUser = await client.query(
+      "SELECT id FROM users WHERE phone_number = $1 OR email = $2",
       [phone_number, email]
     );
 
@@ -19,38 +20,38 @@ const register = async (req, res) => {
       });
     }
 
-    // Hash password
     const saltRounds = 10;
     const password_hash = await bcrypt.hash(password, saltRounds);
 
-    // Insert user
-    
-    
-const newUser = await pool.query(
-  `
-  INSERT INTO users
-  (full_name, phone_number, email, password_hash)
-  VALUES ($1, $2, $3, $4)
-  RETURNING id, full_name, phone_number, email
-  `,
-  [full_name, phone_number, email, password_hash]
-);
+    await client.query("BEGIN");
 
-const user = newUser.rows[0];
+    const newUser = await client.query(
+      `
+      INSERT INTO users
+      (full_name, phone_number, email, password_hash)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id, full_name, phone_number, email
+      `,
+      [full_name, phone_number, email, password_hash]
+    );
 
-// Create wallet automatically
-await pool.query(
-  `
-  INSERT INTO wallets (user_id, currency, balance)
-  VALUES ($1, $2, $3)
-  `,
-  [user.id, "RWF", 0]
-);
+    const user = newUser.rows[0];
 
-    // Create JWT token
+    await client.query(
+      `
+      INSERT INTO wallets
+      (user_id, currency, balance, cashback_balance)
+      VALUES ($1, 'RWF', 0, 0)
+      ON CONFLICT (user_id, currency) DO NOTHING
+      `,
+      [user.id]
+    );
+
+    await client.query("COMMIT");
+
     const token = jwt.sign(
       {
-        userId: newUser.rows[0].id,
+        userId: user.id,
       },
       process.env.JWT_SECRET,
       {
@@ -61,15 +62,18 @@ await pool.query(
     res.status(201).json({
       message: "User registered successfully",
       token,
-      user: newUser.rows[0],
+      user,
     });
-
   } catch (error) {
+    await client.query("ROLLBACK");
+
     console.error(error);
 
     res.status(500).json({
       message: "Server error",
     });
+  } finally {
+    client.release();
   }
 };
 
@@ -77,7 +81,6 @@ const login = async (req, res) => {
   try {
     const { phone_number, password } = req.body;
 
-    // Find user
     const result = await pool.query(
       "SELECT * FROM users WHERE phone_number = $1",
       [phone_number]
@@ -90,56 +93,62 @@ const login = async (req, res) => {
     }
 
     const user = result.rows[0];
-    
-     
-  if (user.locked_until && new Date(user.locked_until) > new Date()) {
-    return res.status(423).json({
-      message: "Account temporarily locked. Please try again later.",
-    });
-  }
-    // Compare password
+
+    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+      return res.status(423).json({
+        message: "Account temporarily locked. Please try again later.",
+      });
+    }
+
     const validPassword = await bcrypt.compare(
       password,
       user.password_hash
     );
 
+    if (!validPassword) {
+      const newAttempts = user.failed_login_attempts + 1;
 
+      if (newAttempts >= 5) {
+        await pool.query(
+          `
+          UPDATE users
+          SET failed_login_attempts = $1,
+              locked_until = now() + interval '15 minutes'
+          WHERE id = $2
+          `,
+          [newAttempts, user.id]
+        );
 
-    // invalid password block 
-  if (!validPassword) {
-    const newAttempts = user.failed_login_attempts + 1;
+        return res.status(423).json({
+          message: "Too many failed attempts. Account locked for 15 minutes.",
+        });
+      }
 
-    if (newAttempts >= 5) {
       await pool.query(
         `
         UPDATE users
-        SET failed_login_attempts = $1,
-            locked_until = now() + interval '15 minutes'
+        SET failed_login_attempts = $1
         WHERE id = $2
         `,
         [newAttempts, user.id]
       );
 
-      return res.status(423).json({
-        message: "Too many failed attempts. Account locked for 15 minutes.",
+      return res.status(400).json({
+        message: "Invalid credentials",
       });
     }
 
     await pool.query(
       `
       UPDATE users
-      SET failed_login_attempts = $1
-      WHERE id = $2
+      SET failed_login_attempts = 0,
+          locked_until = NULL,
+          last_login = now()
+      WHERE id = $1
       `,
-      [newAttempts, user.id]
+      [user.id]
     );
 
-    return res.status(400).json({
-      message: "Invalid credentials",
-    });
-  }
-
-    // Generate token
     const token = jwt.sign(
       {
         userId: user.id,
@@ -150,13 +159,11 @@ const login = async (req, res) => {
       }
     );
 
-    // Log audit event
-
-  await logAuditEvent({
-    userId: user.id,
-    action: "USER_LOGIN_SUCCESS",
-    req,
-  });
+    await logAuditEvent({
+      userId: user.id,
+      action: "USER_LOGIN_SUCCESS",
+      req,
+    });
 
     res.json({
       message: "Login successful",
@@ -168,20 +175,6 @@ const login = async (req, res) => {
         email: user.email,
       },
     });
-  
-    // Reset failed attempts on successful login
-
-    await pool.query(
-  `
-  UPDATE users
-  SET failed_login_attempts = 0,
-      locked_until = NULL,
-      last_login = now()
-  WHERE id = $1
-  `,
-  [user.id]
-);
-
   } catch (error) {
     console.error(error);
 

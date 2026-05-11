@@ -52,8 +52,8 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     final result = await authService.login(
-    phoneNumber: phoneController.text.trim(),
-    password: passwordController.text.trim(),
+      phoneNumber: phoneController.text.trim(),
+      password: passwordController.text.trim(),
   );
 
     setState(() {

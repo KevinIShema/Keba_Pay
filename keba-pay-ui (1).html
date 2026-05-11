@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KeBa Pay — UI Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g0:#040F08; --g1:#071A0C; --g2:#0B2E16; --g3:#0F3D1F;
+  --g4:#145228; --g5:#1A6933; --g6:#1DB368; --g7:#4ECB8A;
+  --g8:#A8ECC8; --g9:#E2F7ED;
+  --gold:#F0A500; --gold-l:#FDE8B0; --gold-d:#7A5100;
+  --card:#FFFFFF; --bg:#EEF4F0; --surface:#F7FBF8;
+  --t1:#0A1A10; --t2:#3A5544; --t3:#7A9E8A; --t4:#B0CCB9;
+  --red:#E84040; --blue:#2A6DD9; --purple:#7C3AED;
+  --r-xl:28px; --r-lg:20px; --r-md:14px; --r-sm:10px;
+  --shadow:0 2px 16px rgba(10,40,20,.10);
+  --shadow-lg:0 8px 32px rgba(10,40,20,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{
+  background:#1A2B20;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:32px 16px 48px;
+  font-family:'Sora',sans-serif;
+}
+
+/* === HEADER === */
+.studio-header{text-align:center;margin-bottom:32px}
+.studio-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px}
+.studio-k{width:38px;height:38px;background:var(--g6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#fff;letter-spacing:-1px}
+.studio-name{font-size:22px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.studio-name span{color:var(--g6)}
+.studio-sub{font-size:12px;color:rgba(255,255,255,.4);letter-spacing:.12em;text-transform:uppercase}
+
+/* === SCREEN NAV === */
+.screen-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:28px}
+.snav-btn{padding:7px 16px;border-radius:100px;border:1px solid rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.5);font-family:'Sora',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;letter-spacing:.02em}
+.snav-btn:hover{border-color:rgba(29,179,104,.5);color:rgba(255,255,255,.8)}
+.snav-btn.active{background:var(--g6);border-color:var(--g6);color:#fff}
+
+/* === PHONE === */
+.phones-row{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.phone-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.phone-label{font-size:11px;font-weight:500;color:rgba(255,255,255,.3);letter-spacing:.1em;text-transform:uppercase}
+.phone{
+  width:340px;height:710px;
+  background:#0A1A10;
+  border-radius:44px;
+  border:7px solid #0F2A18;
+  box-shadow:0 0 0 1.5px #1A3A24,0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04);
+  overflow:hidden;position:relative;flex-shrink:0;
+}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:108px;height:28px;background:#0A1A10;border-radius:0 0 20px 20px;z-index:50}
+.status-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 22px 0;position:relative;z-index:10}
+.status-time{font-size:13px;font-weight:600;color:#fff}
+.status-icons{display:flex;align-items:center;gap:5px}
+.sig{display:flex;gap:1.5px;align-items:flex-end}
+.sig span{width:3px;background:rgba(255,255,255,.7);border-radius:1px}
+.sig span:nth-child(1){height:5px}
+.sig span:nth-child(2){height:8px}
+.sig span:nth-child(3){height:11px}
+.bat{width:22px;height:11px;border:1.5px solid rgba(255,255,255,.6);border-radius:3px;position:relative}
+.bat::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:5px;background:rgba(255,255,255,.8);border-radius:1px}
+.bat::before{content:'';position:absolute;right:-4px;top:50%;transform:translateY(-50%);width:2.5px;height:5px;background:rgba(255,255,255,.4);border-radius:0 1px 1px 0}
+
+/* === SCREENS === */
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden;position:relative}
+.screen.active{display:flex}
+
+/* Pattern overlay for dark screens */
+.pattern-bg{position:absolute;inset:0;opacity:.04;pointer-events:none;background-image:repeating-linear-gradient(45deg,#fff 0,#fff 1px,transparent 0,transparent 50%);background-size:20px 20px}
+
+/* ========= SPLASH ========= */
+#splash{background:var(--g2);align-items:center;justify-content:center;gap:0}
+#splash .pattern-bg{opacity:.06}
+.splash-blob{position:absolute;width:300px;height:300px;background:radial-gradient(circle,rgba(29,179,104,.25) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-55%);animation:blob-pulse 4s ease-in-out infinite}
+@keyframes blob-pulse{0%,100%{transform:translate(-50%,-55%) scale(1)}50%{transform:translate(-50%,-55%) scale(1.15)}}
+.splash-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:0}
+.splash-icon{width:88px;height:88px;background:var(--g6);border-radius:26px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;box-shadow:0 0 40px rgba(29,179,104,.4);animation:icon-float 3s ease-in-out infinite}
+@keyframes icon-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.splash-icon-k{font-family:'DM Serif Display',serif;font-size:44px;color:#fff;line-height:1}
+.splash-brand{font-size:32px;font-weight:800;color:#fff;letter-spacing:-1px;margin-bottom:4px}
+.splash-brand span{color:var(--g6)}
+.splash-by{font-size:11px;color:var(--g7);letter-spacing:.18em;text-transform:uppercase;margin-bottom:36px;opacity:.7}
+.splash-tagline{font-size:16px;color:rgba(255,255,255,.65);text-align:center;line-height:1.6;padding:0 28px;margin-bottom:52px;font-weight:300}
+.splash-tagline strong{color:#fff;font-weight:600}
+.splash-btns{width:100%;padding:0 24px;display:flex;flex-direction:column;gap:10px}
+.btn-main{padding:16px;border-radius:16px;background:var(--g6);border:none;color:#fff;font-family:'Sora',sans-serif;font-size:16px;font-weight:600;cursor:pointer;width:100%;letter-spacing:-.2px;transition:all .15s}
+.btn-main:active{opacity:.9;transform:scale(.98)}
+.btn-ghost{padding:15px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.8);font-family:'Sora',sans-serif;font-size:15px;font-weight:500;cursor:pointer;width:100%;transition:all .15s}
+.splash-terms{font-size:11px;color:rgba(255,255,255,.3);margin-top:16px;text-align:center;line-height:1.5}
+
+/* ========= HOME ========= */
+#home{background:var(--bg)}
+.home-header{background:var(--g2);padding:8px 22px 28px;position:relative;overflow:hidden;flex-shrink:0}
+.home-header .pattern-bg{opacity:.05}
+.home-top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;position:relative;z-index:2}
+.home-greet-sm{font-size:12px;color:var(--g7);font-weight:400;margin-bottom:2px;letter-spacing:.02em}
+.home-greet-name{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.avatar-wrap{position:relative}
+.avatar{width:42px;height:42px;background:var(--g5);border-radius:50%;border:2px solid var(--g6);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff}
+.notif-dot{position:absolute;top:0;right:0;width:10px;height:10px;background:var(--gold);border-radius:50%;border:2px solid var(--g2)}
+.balance-card{background:linear-gradient(135deg,var(--g4) 0%,var(--g3) 100%);border-radius:22px;padding:20px 22px;border:1px solid rgba(255,255,255,.07);position:relative;z-index:2;overflow:hidden}
+.balance-card::before{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;background:radial-gradient(circle,rgba(29,179,104,.18) 0%,transparent 70%)}
+.bal-label{font-size:11px;color:rgba(255,255,255,.5);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.bal-amount-row{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}
+.bal-currency{font-size:17px;font-weight:500;color:rgba(255,255,255,.6);font-family:'DM Sans',sans-serif}
+.bal-amount{font-family:'DM Serif Display',serif;font-size:44px;color:#fff;letter-spacing:-2px;line-height:1}
+.bal-cents{font-size:20px;color:rgba(255,255,255,.5)}
+.bal-sub{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:14px}
+.cashback-pill{display:inline-flex;align-items:center;gap:7px;background:rgba(240,165,0,.15);border:1px solid rgba(240,165,0,.25);border-radius:100px;padding:6px 12px}
+.cashback-dot{width:7px;height:7px;background:var(--gold);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
+.cashback-text{font-size:12px;font-weight:500;color:var(--gold);letter-spacing:.01em}
+.cashback-amount{font-weight:700;color:var(--gold)}
+.section-header{display:flex;justify-content:space-between;align-items:center;padding:18px 18px 10px}
+.section-title{font-size:13px;font-weight:600;color:var(--t2);letter-spacing:.04em;text-transform:uppercase}
+.section-link{font-size:12px;font-weight:500;color:var(--g6)}
+.actions-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 16px}
+.action-btn{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--card);border:none;border-radius:18px;padding:14px 8px 12px;cursor:pointer;box-shadow:var(--shadow);transition:all .15s}
+.action-btn:active{transform:scale(.95)}
+.action-icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.action-label{font-size:10px;font-weight:600;color:var(--t2);letter-spacing:.02em;text-align:center;line-height:1.3;font-family:'DM Sans',sans-serif}
+.txn-list{flex:1;overflow-y:auto;padding:0 16px 80px}
+.txn-card{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.txn-item{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid rgba(0,0,0,.04);cursor:pointer;transition:background .1s}
+.txn-item:last-child{border-bottom:none}
+.txn-item:active{background:#F5FAF7}
+.txn-stripe{width:3px;height:38px;border-radius:3px;flex-shrink:0}
+.txn-icon-wrap{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.txn-info{flex:1;min-width:0}
+.txn-name{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txn-meta{font-size:11px;color:var(--t3);display:flex;align-items:center;gap:5px}
+.txn-cb{color:var(--gold);font-weight:600}
+.txn-right{text-align:right;flex-shrink:0}
+.txn-amount{font-size:14px;font-weight:700;font-family:'DM Sans',sans-serif;margin-bottom:2px}
+.txn-amount.out{color:var(--red)}
+.txn-amount.in{color:var(--g6)}
+.txn-status{font-size:10px;color:var(--t3);font-weight:500}
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(20px);border-top:1px solid rgba(0,0,0,.06);display:flex;padding:8px 4px 18px;z-index:40}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:transparent;cursor:pointer;padding:6px 0;position:relative}
+.nav-icon-wrap{width:36px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:10px;transition:all .2s}
+.nav-item.active .nav-icon-wrap{background:var(--g9)}
+.nav-svg{width:20px;height:20px;stroke:var(--t3);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.nav-item.active .nav-svg{stroke:var(--g5)}
+.nav-lbl{font-size:10px;font-weight:500;color:var(--t3);font-family:'DM Sans',sans-serif;transition:color .2s}
+.nav-item.active .nav-lbl{color:var(--g5);font-weight:600}
+
+/* ========= SEND ========= */
+#send{background:var(--bg)}
+.screen-header{background:var(--card);padding:10px 20px 14px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(0,0,0,.05);flex-shrink:0}
+.back-btn{width:36px;height:36px;border-radius:50%;background:var(--bg);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.screen-h-title{font-size:17px;font-weight:700;color:var(--t1);letter-spacing:-.3px}
+.screen-h-sub{font-size:12px;color:var(--t3);margin-left:auto;font-weight:400}
+.contacts-scroll{display:flex;gap:12px;padding:16px 18px;overflow-x:auto;flex-shrink:0}
+.contacts-scroll::-webkit-scrollbar{display:none}
+.contact-chip{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;flex-shrink:0}
+.contact-av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;border:2.5px solid transparent;transition:all .15s}
+.contact-chip.sel .contact-av{border-color:var(--g6);box-shadow:0 0 0 3px rgba(29,179,104,.15)}
+.contact-nm{font-size:11px;font-weight:500;color:var(--t2);font-family:'DM Sans',sans-serif}
+.new-contact-av{background:var(--bg);border:2px dashed var(--t4)}
+.new-icon{font-size:20px;color:var(--t3)}
+.amount-display-card{margin:12px 16px;background:var(--card);border-radius:22px;padding:24px 22px;box-shadow:var(--shadow);text-align:center}
+.to-label{font-size:12px;color:var(--t3);margin-bottom:8px;font-weight:400}
+.to-name{font-size:15px;font-weight:600;color:var(--t1);margin-bottom:18px}
+.amount-display{font-family:'DM Serif Display',serif;font-size:52px;color:var(--t1);letter-spacing:-3px;line-height:1;margin-bottom:4px}
+.amount-display .amount-curr{font-size:20px;color:var(--t3);font-family:'Sora',sans-serif}
+.cb-preview{display:inline-flex;align-items:center;gap:6px;background:var(--gold-l);border-radius:100px;padding:5px 14px;margin-top:10px}
+.cb-preview-text{font-size:12px;font-weight:600;color:var(--gold-d)}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(0,0,0,.06);border-radius:22px;overflow:hidden;margin:12px 16px;flex-shrink:0}
+.num-key{background:var(--card);border:none;padding:16px 8px;font-family:'DM Sans',sans-serif;font-size:22px;font-weight:500;color:var(--t1);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s;min-height:56px}
+.num-key:active{background:#F0F7F3}
+.num-key.special{font-size:14px;color:var(--t2)}
+.num-key.del-key{font-size:18px}
+.send-confirm-btn{margin:8px 16px 0;background:var(--g6);border:none;border-radius:16px;padding:16px;color:#fff;font-family:'Sora',sans-serif;font-size:15px;font-weight:600;cursor:pointer;width:calc(100% - 32px);display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s;flex-shrink:0}
+.send-confirm-btn:active{opacity:.9;transform:scale(.98)}
+
+/* ========= AIRTIME ========= */
+#airtime{background:var(--bg)}
+.network-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 16px 8px;flex-shrink:0}
+.net-card{background:var(--card);border-radius:18px;padding:16px 14px;border:2px solid transparent;cursor:pointer;transition:all .2s;box-shadow:var(--shadow)}
+.net-card.sel{border-color:var(--g6);background:var(--g9)}
+.net-badge{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:13px;font-weight:800;color:#fff;letter-spacing:-.5px}
+.net-name{font-size:14px;font-weight:700;color:var(--t1);margin-bottom:2px}
+.net-sub{font-size:11px;color:var(--t3);font-family:'DM Sans',sans-serif}
+.net-check{width:20px;height:20px;border-radius:50%;border:2px solid var(--t4);margin-left:auto;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.net-card.sel .net-check{background:var(--g6);border-color:var(--g6)}
+.net-check-dot{width:8px;height:8px;border-radius:50%;background:#fff}
+.amt-section-title{font-size:12px;font-weight:600;color:var(--t2);letter-spacing:.08em;text-transform:uppercase;padding:8px 18px 10px;flex-shrink:0}
+.amt-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px;flex-shrink:0}
+.amt-chip{background:var(--card);border:1.5px solid rgba(0,0,0,.07);border-radius:14px;padding:14px 8px;text-align:center;cursor:pointer;transition:all .15s;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.amt-chip:active,.amt-chip.sel{background:var(--g9);border-color:var(--g6)}
+.amt-val{font-size:14px;font-weight:700;color:var(--t1);font-family:'DM Sans',sans-serif;display:block;margin-bottom:2px}
+.amt-chip.sel .amt-val{color:var(--g5)}
+.amt-cb{font-size:10px;color:var(--gold);font-weight:600;font-family:'DM Sans',sans-serif}
+.airtime-summary{margin:8px 16px;background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);flex-shrink:0}
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px}
+.summary-row:not(:last-child){border-bottom:1px solid rgba(0,0,0,.05)}
+.summary-key{color:var(--t3);font-family:'DM Sans',sans-serif}
+.summary-val{font-weight:600;color:var(--t1)}
+.summary-val.gold{color:var(--gold)}
+.summary-val.green{color:var(--g6)}
+
+/* ========= CASHBACK ========= */
+#cashback{background:var(--g2)}
+.cb-screen-header{padding:10px 22px 0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative;z-index:2}
+.cb-screen-title{font-size:18px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.cb-badge{background:rgba(240,165,0,.15);border:1px solid rgba(240,165,0,.3);border-radius:100px;padding:4px 12px;font-size:11px;font-weight:600;color:var(--gold)}
+.cb-hero{display:flex;flex-direction:column;align-items:center;padding:24px 22px 20px;position:relative;z-index:2;flex-shrink:0}
+.cb-circle{width:130px;height:130px;border-radius:50%;background:rgba(240,165,0,.1);border:2px solid rgba(240,165,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:10px;position:relative}
+.cb-circle::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px solid rgba(240,165,0,.08)}
+.cb-total-lbl{font-size:11px;color:rgba(255,255,255,.5);letter-spacing:.1em;text-transform:uppercase}
+.cb-total-amt{font-family:'DM Serif Display',serif;font-size:34px;color:var(--gold);letter-spacing:-1.5px;line-height:1}
+.cb-total-rw{font-size:12px;color:rgba(255,255,255,.4);font-weight:400}
+.cb-subtitle{font-size:13px;color:rgba(255,255,255,.5);text-align:center}
+.cb-cards{flex:1;overflow-y:auto;padding:4px 16px 16px}
+.cb-month-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.cb-month-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cb-month-name{font-size:14px;font-weight:600;color:#fff}
+.cb-month-total{font-size:14px;font-weight:700;color:var(--gold);font-family:'DM Sans',sans-serif}
+.cb-breakdown{display:flex;flex-direction:column;gap:8px}
+.cb-row{display:flex;align-items:center;gap:10px}
+.cb-row-bar-wrap{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+.cb-row-bar{height:100%;border-radius:3px;background:var(--g6)}
+.cb-row-label{font-size:11px;color:rgba(255,255,255,.5);min-width:60px;font-family:'DM Sans',sans-serif}
+.cb-row-amt{font-size:11px;font-weight:600;color:var(--gold);min-width:50px;text-align:right;font-family:'DM Sans',sans-serif}
+.cb-tier-card{background:linear-gradient(135deg,rgba(240,165,0,.12) 0%,rgba(240,165,0,.05) 100%);border:1px solid rgba(240,165,0,.2);border-radius:18px;padding:16px;margin:0 16px 12px;flex-shrink:0}
+.cb-tier-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cb-tier-label{font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
+.cb-tier-badge{font-size:10px;font-weight:700;color:var(--gold-d);background:var(--gold);border-radius:100px;padding:3px 10px;letter-spacing:.04em}
+.cb-progress-track{background:rgba(255,255,255,.1);border-radius:100px;height:6px;overflow:hidden;margin-bottom:6px}
+.cb-progress-fill{height:100%;background:linear-gradient(90deg,var(--gold) 0%,#FFD066 100%);border-radius:100px;width:72%}
+.cb-progress-label{display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.4);font-family:'DM Sans',sans-serif}
+
+/* ========= SUCCESS ========= */
+#success{background:var(--bg);align-items:center;justify-content:flex-start;padding-top:0}
+.success-header-strip{width:100%;height:160px;background:var(--g3);flex-shrink:0;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.success-header-strip .pattern-bg{opacity:.07}
+.success-ring{width:90px;height:90px;border-radius:50%;background:rgba(29,179,104,.2);border:2.5px solid var(--g6);display:flex;align-items:center;justify-content:center;position:relative;z-index:2}
+.success-ring::before{content:'';position:absolute;inset:-12px;border-radius:50%;background:rgba(29,179,104,.08)}
+.success-check{width:44px;height:44px;background:var(--g6);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.check-svg{width:22px;height:22px;stroke:#fff;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.success-body{flex:1;padding:24px 20px;width:100%;overflow-y:auto}
+.success-title{font-size:22px;font-weight:800;color:var(--t1);letter-spacing:-.5px;text-align:center;margin-bottom:4px}
+.success-sub{font-size:13px;color:var(--t3);text-align:center;margin-bottom:20px;line-height:1.5}
+.success-cashback-card{background:linear-gradient(135deg,#FFF8E6 0%,#FFFAEE 100%);border:1.5px solid rgba(240,165,0,.2);border-radius:18px;padding:16px 18px;margin-bottom:16px;display:flex;align-items:center;gap:14px}
+.success-cb-icon{width:46px;height:46px;background:rgba(240,165,0,.15);border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.success-cb-lbl{font-size:12px;color:var(--gold-d);margin-bottom:3px}
+.success-cb-amt{font-size:22px;font-weight:800;color:var(--gold-d);font-family:'DM Serif Display',serif;letter-spacing:-1px}
+.receipt-card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.receipt-header{background:var(--g9);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.receipt-header-label{font-size:11px;font-weight:700;color:var(--g5);letter-spacing:.1em;text-transform:uppercase}
+.receipt-header-id{font-size:11px;color:var(--g5);font-family:'DM Sans',sans-serif}
+.receipt-row{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid rgba(0,0,0,.04);font-size:13px}
+.receipt-row:last-child{border-bottom:none}
+.receipt-key{color:var(--t3);font-family:'DM Sans',sans-serif}
+.receipt-val{font-weight:600;color:var(--t1)}
+.receipt-val.secure{color:var(--g6);font-size:12px}
+.success-actions{display:flex;gap:10px;margin-top:14px;padding-bottom:8px}
+.success-action-btn{flex:1;padding:14px;border-radius:14px;border:none;font-family:'Sora',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.success-action-btn.primary{background:var(--g6);color:#fff}
+.success-action-btn.secondary{background:var(--card);color:var(--t1);border:1px solid rgba(0,0,0,.08)}
+
+/* ========= BILL PAYMENT ========= */
+#bill{background:var(--bg)}
+.bill-categories{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px 16px 8px;flex-shrink:0}
+.bill-cat{background:var(--card);border-radius:18px;padding:16px;cursor:pointer;border:2px solid transparent;transition:all .2s;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px}
+.bill-cat.sel{border-color:var(--g6);background:var(--g9)}
+.bill-cat-icon{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bill-cat-name{font-size:13px;font-weight:700;color:var(--t1);margin-bottom:2px}
+.bill-cat-sub{font-size:11px;color:var(--t3);font-family:'DM Sans',sans-serif}
+.bill-input-section{margin:8px 16px;background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--shadow);flex-shrink:0}
+.bill-input-label{font-size:11px;font-weight:600;color:var(--t3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.bill-input{width:100%;border:1.5px solid rgba(0,0,0,.08);border-radius:12px;padding:13px 14px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--t1);background:var(--bg);outline:none;margin-bottom:12px;transition:border-color .15s}
+.bill-input:focus{border-color:var(--g6)}
+.bill-amount-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bill-input.small{margin-bottom:0}
+.bill-confirm-section{margin:8px 16px 0;flex-shrink:0}
+.bill-confirm-summary{background:var(--g9);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.bill-conf-label{font-size:12px;color:var(--g5);font-weight:500}
+.bill-conf-cb{font-size:13px;font-weight:700;color:var(--gold)}
+
+/* SCROLLBARS */
+::-webkit-scrollbar{width:0;height:0}
+
+/* === LEGEND === */
+.legend-row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:24px;padding:0 8px}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:12px;color:rgba(255,255,255,.4)}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+</style>
+</head>
+<body>
+
+<div class="studio-header">
+  <div class="studio-logo">
+    <div class="studio-k">K</div>
+    <div class="studio-name">KeBa <span>Pay</span></div>
+  </div>
+  <div class="studio-sub">UI Design System · Rwanda</div>
+</div>
+
+<div class="screen-nav">
+  <button class="snav-btn active" onclick="showScreen('splash',this)">Splash</button>
+  <button class="snav-btn" onclick="showScreen('home',this)">Home</button>
+  <button class="snav-btn" onclick="showScreen('send',this)">Send money</button>
+  <button class="snav-btn" onclick="showScreen('airtime',this)">Airtime</button>
+  <button class="snav-btn" onclick="showScreen('cashback',this)">Cashback</button>
+  <button class="snav-btn" onclick="showScreen('bill',this)">Bill payment</button>
+  <button class="snav-btn" onclick="showScreen('success',this)">Success</button>
+</div>
+
+<div class="phones-row">
+<div class="phone-wrap">
+<div class="phone" id="main-phone">
+  <div class="notch"></div>
+
+  <!-- SPLASH -->
+  <div class="screen active" id="splash">
+    <div class="pattern-bg"></div>
+    <div class="splash-blob"></div>
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+      <div class="splash-content" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px">
+        <div class="splash-icon"><div class="splash-icon-k">K</div></div>
+        <div class="splash-brand">KeBa<span>Pay</span></div>
+        <div class="splash-by">By KeBa · Rwanda</div>
+        <div class="splash-tagline">Pay bills. Buy airtime.<br><strong>Earn cashback every time.</strong></div>
+        <div class="splash-btns">
+          <button class="btn-main" onclick="showScreen('home')">Get started</button>
+          <button class="btn-ghost">I have an account</button>
+          <div class="splash-terms">By continuing you agree to KeBa's Terms of Service and Privacy Policy</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen" id="home">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="home-header">
+        <div class="status-bar" style="padding:4px 0 14px"><span class="status-time" style="color:rgba(255,255,255,.7)">9:41</span><div class="status-icons"><div class="sig"><span></span><span></span><span></span></div><div class="bat"></div></div></div>
+        <div class="home-top-row">
+          <div><div class="home-greet-sm">Good morning,</div><div class="home-greet-name">Amina Uwase 👋</div></div>
+          <div class="avatar-wrap"><div class="avatar">AU</div><div class="notif-dot"></div></div>
+        </div>
+        <div class="balance-card">
+          <div class="bal-label">KeBa Wallet</div>
+          <div class="bal-amount-row"><span class="bal-currency">RWF</span><span class="bal-amount">47,500</span></div>
+          <div class="bal-sub">Available balance</div>
+          <div class="cashback-pill"><div class="cashback-dot"></div><span class="cashback-text"><span class="cashback-amount">1,240 RWF</span> cashback earned this month</span></div>
+        </div>
+      </div>
+      <div class="section-header"><span class="section-title">Quick actions</span></div>
+      <div class="actions-grid">
+        <button class="action-btn" onclick="showScreen('send')">
+          <div class="action-icon" style="background:#E2F7ED"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F3D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+          <span class="action-label">Send money</span>
+        </button>
+        <button class="action-btn" onclick="showScreen('airtime')">
+          <div class="action-icon" style="background:#FFF4E0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A5100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+          <span class="action-label">Airtime</span>
+        </button>
+        <button class="action-btn" onclick="showScreen('bill')">
+          <div class="action-icon" style="background:#E8F0FE"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+          <span class="action-label">Electricity</span>
+        </button>
+        <button class="action-btn">
+          <div class="action-icon" style="background:#E8F4FE"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B4A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+          <span class="action-label">Water</span>
+        </button>
+      </div>
+      <div class="section-header"><span class="section-title">Recent transactions</span><span class="section-link">See all</span></div>
+      <div class="txn-list">
+        <div class="txn-card">
+          <div class="txn-item">
+            <div class="txn-stripe" style="background:#2A6DD9"></div>
+            <div class="txn-icon-wrap" style="background:#E8F0FE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2A6DD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <div class="txn-info"><div class="txn-name">EUCL Electricity</div><div class="txn-meta">Today, 08:14 · <span class="txn-cb">+60 RWF</span></div></div>
+            <div class="txn-right"><div class="txn-amount out">-6,000</div><div class="txn-status">Completed</div></div>
+          </div>
+          <div class="txn-item">
+            <div class="txn-stripe" style="background:#F0A500"></div>
+            <div class="txn-icon-wrap" style="background:#FFF4E0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A5100" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+            <div class="txn-info"><div class="txn-name">MTN Airtime</div><div class="txn-meta">Yesterday · <span class="txn-cb">+20 RWF</span></div></div>
+            <div class="txn-right"><div class="txn-amount out">-2,000</div><div class="txn-status">Completed</div></div>
+          </div>
+          <div class="txn-item">
+            <div class="txn-stripe" style="background:#1DB368"></div>
+            <div class="txn-icon-wrap" style="background:#E2F7ED"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F3D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <div class="txn-info"><div class="txn-name">MoMo Deposit</div><div class="txn-meta">Mon, Apr 18</div></div>
+            <div class="txn-right"><div class="txn-amount in">+20,000</div><div class="txn-status">Received</div></div>
+          </div>
+          <div class="txn-item">
+            <div class="txn-stripe" style="background:#7C3AED"></div>
+            <div class="txn-icon-wrap" style="background:#F3EEFF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <div class="txn-info"><div class="txn-name">Sent · Patrick K.</div><div class="txn-meta">Sun, Apr 17</div></div>
+            <div class="txn-right"><div class="txn-amount out">-5,000</div><div class="txn-status">Completed</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item active"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><span class="nav-lbl">Home</span></button>
+        <button class="nav-item" onclick="showScreen('send')"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div><span class="nav-lbl">Send</span></button>
+        <button class="nav-item" onclick="showScreen('airtime')"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><span class="nav-lbl">Pay</span></button>
+        <button class="nav-item" onclick="showScreen('cashback')"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div><span class="nav-lbl">Rewards</span></button>
+        <button class="nav-item"><div class="nav-icon-wrap"><svg class="nav-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><span class="nav-lbl">Profile</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEND MONEY -->
+  <div class="screen" id="send">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="screen-header"><button class="back-btn" onclick="showScreen('home')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><div><div class="screen-h-title">Send money</div></div><span class="screen-h-sub" style="font-size:11px;color:#7A9E8A">Balance: 47,500 RWF</span></div>
+      <div class="contacts-scroll">
+        <div class="contact-chip sel" id="c1" onclick="selectContact(this,'Patrick K.')"><div class="contact-av" style="background:#7C3AED">PK</div><span class="contact-nm">Patrick</span></div>
+        <div class="contact-chip" id="c2" onclick="selectContact(this,'Claudine M.')"><div class="contact-av" style="background:#D4397A">CM</div><span class="contact-nm">Claudine</span></div>
+        <div class="contact-chip" id="c3" onclick="selectContact(this,'Jean P.')"><div class="contact-av" style="background:#1DB368">JP</div><span class="contact-nm">Jean</span></div>
+        <div class="contact-chip" id="c4" onclick="selectContact(this,'Alice N.')"><div class="contact-av" style="background:#F0A500">AN</div><span class="contact-nm">Alice</span></div>
+        <div class="contact-chip"><div class="contact-av new-contact-av"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B0CCB9" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div><span class="contact-nm">New</span></div>
+      </div>
+      <div class="amount-display-card">
+        <div class="to-label">Sending to</div>
+        <div class="to-name" id="send-to-name">Patrick K.</div>
+        <div class="amount-display"><span class="amount-curr">RWF </span><span id="send-amount-display">5,000</span></div>
+        <div class="cb-preview"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7A5100" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span class="cb-preview-text">You earn <span id="send-cb">+50 RWF</span> cashback</span></div>
+      </div>
+      <div class="numpad">
+        <button class="num-key" onclick="numPress('1')">1</button><button class="num-key" onclick="numPress('2')">2</button><button class="num-key" onclick="numPress('3')">3</button>
+        <button class="num-key" onclick="numPress('4')">4</button><button class="num-key" onclick="numPress('5')">5</button><button class="num-key" onclick="numPress('6')">6</button>
+        <button class="num-key" onclick="numPress('7')">7</button><button class="num-key" onclick="numPress('8')">8</button><button class="num-key" onclick="numPress('9')">9</button>
+        <button class="num-key special" onclick="numPress('000')">000</button><button class="num-key" onclick="numPress('0')">0</button><button class="num-key del-key" onclick="numDel()">⌫</button>
+      </div>
+      <button class="send-confirm-btn" onclick="showScreen('success')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Send 5,000 RWF
+      </button>
+    </div>
+  </div>
+
+  <!-- AIRTIME -->
+  <div class="screen" id="airtime">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="screen-header"><button class="back-btn" onclick="showScreen('home')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><div class="screen-h-title">Buy airtime</div></div>
+      <div class="network-cards">
+        <div class="net-card sel" id="net-mtn" onclick="selNet(this)">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <div class="net-badge" style="background:#F0A500">MTN</div>
+            <div class="net-check net-check-fill"><div class="net-check-dot"></div></div>
+          </div>
+          <div class="net-name">MTN Rwanda</div>
+          <div class="net-sub">Prepaid top-up</div>
+        </div>
+        <div class="net-card" id="net-airtel" onclick="selNet(this)">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <div class="net-badge" style="background:#E84040">Air</div>
+            <div class="net-check"><div class="net-check-dot" style="opacity:0"></div></div>
+          </div>
+          <div class="net-name">Airtel Rwanda</div>
+          <div class="net-sub">Prepaid top-up</div>
+        </div>
+      </div>
+      <div class="amt-section-title">Select amount</div>
+      <div class="amt-chips">
+        <div class="amt-chip" onclick="selAmt(this,500)"><span class="amt-val">500</span><span class="amt-cb">+5 RWF</span></div>
+        <div class="amt-chip sel" onclick="selAmt(this,1000)"><span class="amt-val">1,000</span><span class="amt-cb">+10 RWF</span></div>
+        <div class="amt-chip" onclick="selAmt(this,2000)"><span class="amt-val">2,000</span><span class="amt-cb">+20 RWF</span></div>
+        <div class="amt-chip" onclick="selAmt(this,3000)"><span class="amt-val">3,000</span><span class="amt-cb">+30 RWF</span></div>
+        <div class="amt-chip" onclick="selAmt(this,5000)"><span class="amt-val">5,000</span><span class="amt-cb">+50 RWF</span></div>
+        <div class="amt-chip" onclick="selAmt(this,10000)"><span class="amt-val">10,000</span><span class="amt-cb">+100 RWF</span></div>
+      </div>
+      <div class="airtime-summary">
+        <div class="summary-row"><span class="summary-key">Network</span><span class="summary-val">MTN Rwanda</span></div>
+        <div class="summary-row"><span class="summary-key">Amount</span><span class="summary-val" id="airtime-amt">1,000 RWF</span></div>
+        <div class="summary-row"><span class="summary-key">Cashback earned</span><span class="summary-val gold" id="airtime-cb">+10 RWF</span></div>
+        <div class="summary-row"><span class="summary-key">Wallet after</span><span class="summary-val green">46,500 RWF</span></div>
+      </div>
+      <div style="padding:8px 16px 0;flex-shrink:0">
+        <button class="btn-main" onclick="showScreen('success')">Buy airtime — 1,000 RWF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CASHBACK -->
+  <div class="screen" id="cashback">
+    <div class="pattern-bg"></div>
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px;position:relative;z-index:2">
+      <div class="cb-screen-header"><div class="cb-screen-title">My Rewards</div><div class="cb-badge">KeBa Plus</div></div>
+      <div class="cb-hero">
+        <div class="cb-circle">
+          <div class="cb-total-lbl">Total earned</div>
+          <div class="cb-total-amt">8,420</div>
+          <div class="cb-total-rw">RWF</div>
+        </div>
+        <div class="cb-subtitle">Keep paying with KeBa to earn more</div>
+      </div>
+      <div class="cb-tier-card">
+        <div class="cb-tier-row"><span class="cb-tier-label">Standard tier · 1% cashback</span><span class="cb-tier-badge">ACTIVE</span></div>
+        <div class="cb-progress-track"><div class="cb-progress-fill"></div></div>
+        <div class="cb-progress-label"><span>72% to Plus tier (2.5%)</span><span>8,420 / 11,700 RWF</span></div>
+      </div>
+      <div class="cb-cards">
+        <div class="cb-month-card">
+          <div class="cb-month-header"><span class="cb-month-name">April 2024</span><span class="cb-month-total">1,240 RWF</span></div>
+          <div class="cb-breakdown">
+            <div class="cb-row"><span class="cb-row-label">Electricity</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:70%;background:#2A6DD9"></div></div><span class="cb-row-amt">480 RWF</span></div>
+            <div class="cb-row"><span class="cb-row-label">Transfers</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:45%;background:#7C3AED"></div></div><span class="cb-row-amt">310 RWF</span></div>
+            <div class="cb-row"><span class="cb-row-label">Airtime</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:35%;background:#F0A500"></div></div><span class="cb-row-amt">250 RWF</span></div>
+            <div class="cb-row"><span class="cb-row-label">Water</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:25%;background:#2A9DD9"></div></div><span class="cb-row-amt">200 RWF</span></div>
+          </div>
+        </div>
+        <div class="cb-month-card">
+          <div class="cb-month-header"><span class="cb-month-name">March 2024</span><span class="cb-month-total">2,180 RWF</span></div>
+          <div class="cb-breakdown">
+            <div class="cb-row"><span class="cb-row-label">Electricity</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:80%;background:#2A6DD9"></div></div><span class="cb-row-amt">880 RWF</span></div>
+            <div class="cb-row"><span class="cb-row-label">Transfers</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:60%;background:#7C3AED"></div></div><span class="cb-row-amt">700 RWF</span></div>
+            <div class="cb-row"><span class="cb-row-label">Airtime</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:35%;background:#F0A500"></div></div><span class="cb-row-amt">400 RWF</span></div>
+            <div class="cb-row"><span class="cb-row-label">Water</span><div class="cb-row-bar-wrap"><div class="cb-row-bar" style="width:17%;background:#2A9DD9"></div></div><span class="cb-row-amt">200 RWF</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BILL PAYMENT -->
+  <div class="screen" id="bill">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="screen-header"><button class="back-btn" onclick="showScreen('home')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A1A10" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button><div class="screen-h-title">Pay a bill</div></div>
+      <div class="bill-categories">
+        <div class="bill-cat sel"><div class="bill-cat-icon" style="background:#E8F0FE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2A6DD9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div><div class="bill-cat-name">Electricity</div><div class="bill-cat-sub">EUCL / REG</div></div></div>
+        <div class="bill-cat" onclick="this.parentElement.querySelectorAll('.bill-cat').forEach(b=>b.classList.remove('sel'));this.classList.add('sel')"><div class="bill-cat-icon" style="background:#E8F4FE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B4A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div><div class="bill-cat-name">Water</div><div class="bill-cat-sub">WASAC</div></div></div>
+        <div class="bill-cat" onclick="this.parentElement.querySelectorAll('.bill-cat').forEach(b=>b.classList.remove('sel'));this.classList.add('sel')"><div class="bill-cat-icon" style="background:#F3EEFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><div><div class="bill-cat-name">TV</div><div class="bill-cat-sub">DStv · StarTimes</div></div></div>
+        <div class="bill-cat" onclick="this.parentElement.querySelectorAll('.bill-cat').forEach(b=>b.classList.remove('sel'));this.classList.add('sel')"><div class="bill-cat-icon" style="background:#FFF0F0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div><div class="bill-cat-name">Internet</div><div class="bill-cat-sub">MTN · Airtel</div></div></div>
+      </div>
+      <div class="bill-input-section">
+        <div class="bill-input-label">Meter / Account number</div>
+        <input class="bill-input" type="text" value="0234 8812 9901" placeholder="Enter meter number">
+        <div class="bill-input-label" style="margin-top:4px">Amount (RWF)</div>
+        <div class="bill-amount-row">
+          <input class="bill-input small" type="text" value="6,000" placeholder="Amount">
+          <input class="bill-input small" type="text" value="April 2024" placeholder="Period" style="color:#7A9E8A">
+        </div>
+      </div>
+      <div class="bill-confirm-section">
+        <div class="bill-confirm-summary">
+          <div><div class="bill-conf-label">EUCL Electricity · 6,000 RWF</div><div style="font-size:11px;color:var(--g5);margin-top:2px">Meter: 0234 8812 9901</div></div>
+          <div class="bill-conf-cb">+60 RWF</div>
+        </div>
+        <button class="btn-main" onclick="showScreen('success')">Pay 6,000 RWF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div class="screen" id="success">
+    <div style="display:flex;flex-direction:column;height:100%;padding-top:44px">
+      <div class="success-header-strip">
+        <div class="pattern-bg"></div>
+        <div class="success-ring">
+          <div class="success-check">
+            <svg class="check-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="success-body">
+        <div class="success-title">Payment sent!</div>
+        <div class="success-sub">Your transaction was processed<br>securely and instantly.</div>
+        <div class="success-cashback-card">
+          <div class="success-cb-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A5100" stroke-width="2.2" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div><div class="success-cb-lbl">Cashback earned</div><div class="success-cb-amt">+60 RWF</div></div>
+          <div style="margin-left:auto;font-size:11px;color:var(--gold-d);font-weight:500;background:rgba(240,165,0,.1);padding:4px 10px;border-radius:100px">Added to wallet</div>
+        </div>
+        <div class="receipt-card">
+          <div class="receipt-header"><span class="receipt-header-label">Transaction receipt</span><span class="receipt-header-id">#KB240415</span></div>
+          <div class="receipt-row"><span class="receipt-key">Service</span><span class="receipt-val">EUCL Electricity</span></div>
+          <div class="receipt-row"><span class="receipt-key">Meter</span><span class="receipt-val">0234 8812 9901</span></div>
+          <div class="receipt-row"><span class="receipt-key">Amount paid</span><span class="receipt-val">6,000 RWF</span></div>
+          <div class="receipt-row"><span class="receipt-key">Date & time</span><span class="receipt-val">15 Apr · 09:41</span></div>
+          <div class="receipt-row"><span class="receipt-key">Encryption</span><span class="receipt-val secure">AES-256 · Verified ✓</span></div>
+        </div>
+        <div class="success-actions">
+          <button class="success-action-btn secondary" onclick="showScreen('home')">Back to home</button>
+          <button class="success-action-btn primary">Share receipt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- phone -->
+</div><!-- phone-wrap -->
+</div><!-- phones-row -->
+
+<div class="legend-row">
+  <div class="legend-item"><div class="legend-dot" style="background:#0F3D2E"></div>Primary green</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#1DB368"></div>Accent green</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#F0A500"></div>Cashback gold</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#FFFFFF"></div>Card white</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#EEF4F0"></div>Background</div>
+</div>
+
+<script>
+function showScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) {
+    document.querySelectorAll('.snav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  } else {
+    document.querySelectorAll('.snav-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.toLowerCase().includes(id === 'home' ? 'home' : id === 'send' ? 'send' : id === 'airtime' ? 'airtime' : id === 'cashback' ? 'cash' : id === 'bill' ? 'bill' : id === 'success' ? 'success' : id));
+    });
+  }
+}
+
+let sendVal = '5000';
+function numPress(n) {
+  if (sendVal === '0') sendVal = n;
+  else sendVal += n;
+  if (parseInt(sendVal) > 999999) sendVal = '999999';
+  updateSendDisplay();
+}
+function numDel() {
+  sendVal = sendVal.slice(0, -1) || '0';
+  updateSendDisplay();
+}
+function updateSendDisplay() {
+  const v = parseInt(sendVal) || 0;
+  document.getElementById('send-amount-display').textContent = v.toLocaleString();
+  document.getElementById('send-cb').textContent = '+' + Math.round(v * 0.01).toLocaleString() + ' RWF';
+}
+
+function selectContact(el, name) {
+  document.querySelectorAll('.contact-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('send-to-name').textContent = name;
+}
+
+function selNet(el) {
+  document.querySelectorAll('.net-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function selAmt(el, amt) {
+  document.querySelectorAll('.amt-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('airtime-amt').textContent = amt.toLocaleString() + ' RWF';
+  document.getElementById('airtime-cb').textContent = '+' + Math.round(amt * 0.01).toLocaleString() + ' RWF';
+}
+</script>
+</body>
+</html>
