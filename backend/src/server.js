@@ -15,6 +15,7 @@ const cashbackRoutes = require("./routes/cashbackRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const pinRoutes = require("./routes/pinRoutes");
 const kycRoutes = require("./routes/kycRoutes");
+const serviceRoutes = require("./routes/serviceRoutes");
 
 
 const app = express();
@@ -33,6 +34,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/cashback", cashbackRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/services", serviceRoutes);
 
 
 
