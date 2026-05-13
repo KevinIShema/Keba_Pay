@@ -19,6 +19,12 @@ const {
   updateStationStaffRole,
   getMyStations,
   getStationDashboard,
+  createGasCompany,
+  getGasCompanies,
+  createGasStationBranch,
+  getCompanyBranches,
+  getGasCompanyDashboard,
+  getGasCompanyStaff,
 
 
 
@@ -32,8 +38,53 @@ const stationManagerMiddleware = require("../middleware/stationManagerMiddleware
 
 
 
+router.post(
+  "/companies",
+  authMiddleware,
+  adminMiddleware,
+  createGasCompany
+);
+
+router.get(
+  "/companies",
+  authMiddleware,
+  adminMiddleware,
+  getGasCompanies
+);
+
+//
+router.get(
+  "/companies/:companyId/branches",
+  authMiddleware,
+  adminMiddleware,
+  getCompanyBranches
+);
+
+//
+router.get(
+  "/companies/:companyId/staff",
+  authMiddleware,
+  getGasCompanyStaff
+);
+//
 
 
+
+//
+//
+router.get(
+  "/companies/:companyId/dashboard",
+  authMiddleware,
+  getGasCompanyDashboard
+);
+//
+
+router.post(
+  "/companies/:companyId/branches",
+  authMiddleware,
+  adminMiddleware,
+  createGasStationBranch
+);
 
 router.get(
   "/branches/:branchCode",
@@ -170,4 +221,10 @@ router.patch(
   updateStationStaffRole
 );
 
+
+
+//
+
+
+//
 module.exports = router;
