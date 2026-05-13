@@ -12,6 +12,14 @@ const {
   getStationFuelRequests,
   cancelFuelPaymentRequest,
   expirePendingFuelRequests,
+  assignStationStaffByEmail,
+  getStationStaff,
+  deactivateStationStaff,
+  reactivateStationStaff,
+  updateStationStaffRole,
+  getMyStations,
+  getStationDashboard,
+
 
 
   
@@ -20,6 +28,7 @@ const {
 const router = express.Router();
 const stationAccessMiddleware = require("../middleware/stationAccessMiddleware");
 const adminMiddleware = require("../middleware/adminMiddleware");
+const stationManagerMiddleware = require("../middleware/stationManagerMiddleware");
 
 
 
@@ -59,12 +68,22 @@ router.get(
   getMyFuelPayments
 );
 
+// NEW ENDPOINT: Get station dashboard data
+router.get(
+  "/station/:branchCode/dashboard",
+  authMiddleware,
+  stationAccessMiddleware,
+  stationManagerMiddleware,
+  getStationDashboard
+);
+
 
 // NEW ENDPOINT: Get fuel sales for a station
 router.get(
   "/station/:branchCode/sales",
   authMiddleware,
   stationAccessMiddleware,
+  stationManagerMiddleware,
   getStationFuelSales
 
 );
@@ -78,6 +97,21 @@ router.get(
   stationAccessMiddleware,
   getStationFuelRequests
 );
+
+
+router.post(
+  "/station/:branchCode/staff",
+  authMiddleware,
+  assignStationStaffByEmail
+);
+
+
+router.get(
+  "/my-stations",
+  authMiddleware,
+  getMyStations
+);
+
 
 
 router.get(
@@ -100,5 +134,40 @@ router.patch(
   cancelFuelPaymentRequest
 );
 
+
+router.get(
+  "/station/:branchCode/staff",
+  authMiddleware,
+  stationAccessMiddleware,
+  stationManagerMiddleware,
+  getStationStaff
+);
+
+
+router.patch(
+  "/station/:branchCode/staff/:staffId/deactivate",
+  authMiddleware,
+  stationAccessMiddleware,
+  stationManagerMiddleware,
+  deactivateStationStaff
+);
+
+router.patch(
+  "/station/:branchCode/staff/:staffId/reactivate",
+  authMiddleware,
+  stationAccessMiddleware,
+  stationManagerMiddleware,
+  reactivateStationStaff
+);
+
+
+
+router.patch(
+  "/station/:branchCode/staff/:staffId/role",
+  authMiddleware,
+  stationAccessMiddleware,
+  stationManagerMiddleware,
+  updateStationStaffRole
+);
 
 module.exports = router;
