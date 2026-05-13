@@ -16,6 +16,8 @@ const notificationRoutes = require("./routes/notificationRoutes");
 const pinRoutes = require("./routes/pinRoutes");
 const kycRoutes = require("./routes/kycRoutes");
 const serviceRoutes = require("./routes/serviceRoutes");
+const fuelRoutes = require("./routes/fuelRoutes");
+const startExpireFuelRequestsJob = require("./jobs/expireFuelRequestsJob");
 
 
 const app = express();
@@ -35,8 +37,13 @@ app.use("/api/wallet", walletRoutes);
 app.use("/api/cashback", cashbackRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/services", serviceRoutes);
+app.use("/api/fuel", fuelRoutes);
+
+// 
 
 
+
+//
 
 app.get("/", async (req, res) => {
   const result = await pool.query("SELECT NOW()");
@@ -44,6 +51,11 @@ app.get("/", async (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
+
+
+
+
+startExpireFuelRequestsJob();
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

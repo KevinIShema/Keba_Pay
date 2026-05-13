@@ -2,7 +2,7 @@
 
 class ApiConstants {
 
-  // static const String baseUrl = "http://10.242.73.234:5000/api";
-  static const String baseUrl = "https://kebapay-production.up.railway.app/api";
+  static const String baseUrl = "http://10.242.73.234:5000/api";
+  // static const String baseUrl = "https://kebapay-production.up.railway.app/api";
 
 }
