@@ -5,6 +5,10 @@ const { authLimiter } = require("../middleware/rateLimiter");
 const {
   register,
   login,
+  loginWithEmail,
+
+
+
 } = require("../controllers/authController");
 
 const router = express.Router();
@@ -36,3 +40,6 @@ router.post(
   validate,
   login
 );
+
+
+router.post("/login-email", loginWithEmail);

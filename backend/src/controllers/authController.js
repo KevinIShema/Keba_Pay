@@ -184,7 +184,141 @@ const login = async (req, res) => {
   }
 };
 
+
+
+
+
+// login by email 
+
+const loginWithEmail = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email and password are required",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const result = await pool.query(
+      `
+      SELECT *
+      FROM users
+      WHERE LOWER(email) = $1
+      `,
+      [normalizedEmail]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(400).json({
+        message: "Invalid credentials",
+      });
+    }
+
+    const user = result.rows[0];
+
+    if (!user.is_active) {
+      return res.status(403).json({
+        message: "Account is inactive",
+      });
+    }
+
+    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+      return res.status(423).json({
+        message: "Account temporarily locked. Please try again later.",
+      });
+    }
+
+    const validPassword = await bcrypt.compare(
+      password,
+      user.password_hash
+    );
+
+    if (!validPassword) {
+      const newAttempts = user.failed_login_attempts + 1;
+
+      if (newAttempts >= 5) {
+        await pool.query(
+          `
+          UPDATE users
+          SET failed_login_attempts = $1,
+              locked_until = now() + interval '15 minutes'
+          WHERE id = $2
+          `,
+          [newAttempts, user.id]
+        );
+
+        return res.status(423).json({
+          message: "Too many failed attempts. Account locked for 15 minutes.",
+        });
+      }
+
+      await pool.query(
+        `
+        UPDATE users
+        SET failed_login_attempts = $1
+        WHERE id = $2
+        `,
+        [newAttempts, user.id]
+      );
+
+      return res.status(400).json({
+        message: "Invalid credentials",
+      });
+    }
+
+    await pool.query(
+      `
+      UPDATE users
+      SET failed_login_attempts = 0,
+          locked_until = NULL,
+          last_login = now()
+      WHERE id = $1
+      `,
+      [user.id]
+    );
+
+    const token = jwt.sign(
+      {
+        userId: user.id,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d",
+      }
+    );
+
+    await logAuditEvent({
+      userId: user.id,
+      action: "USER_EMAIL_LOGIN_SUCCESS",
+      req,
+    });
+
+    res.json({
+      message: "Login successful",
+      token,
+      user: {
+        id: user.id,
+        full_name: user.full_name,
+        phone_number: user.phone_number,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    console.error("Email login error:", error);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
+//
 module.exports = {
   register,
   login,
+  loginWithEmail,
 };
