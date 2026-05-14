@@ -1,40 +1,59 @@
 const express = require("express");
 const authMiddleware = require("../middleware/authMiddleware");
+const stationAccessMiddleware = require("../middleware/stationAccessMiddleware");
+const adminMiddleware = require("../middleware/adminMiddleware");
+const stationManagerMiddleware = require("../middleware/stationManagerMiddleware");
+
+
+
+
 
 const {
   getBranchByCode,
   payFuelManual,
-  createFuelPaymentRequest,
-  getFuelPaymentRequestById,
   payFuelRequest,
   getMyFuelPayments,
-  getStationFuelSales,
-  getStationFuelRequests,
+} = require("../controllers/fuel/driverFuelController");
+
+const {
+  createFuelPaymentRequest,
+  getFuelPaymentRequestById,
   cancelFuelPaymentRequest,
   expirePendingFuelRequests,
-  assignStationStaffByEmail,
-  getStationStaff,
-  deactivateStationStaff,
-  reactivateStationStaff,
-  updateStationStaffRole,
-  getMyStations,
+} = require("../controllers/fuel/fuelRequestController");
+
+const {
+  getStationFuelSales,
+  getStationFuelRequests,
   getStationDashboard,
+  getMyStations,
+} = require("../controllers/fuel/stationController");
+
+const {
   createGasCompany,
   getGasCompanies,
   createGasStationBranch,
   getCompanyBranches,
   getGasCompanyDashboard,
   getGasCompanyStaff,
+  getGasCompanyWallets,
+} = require("../controllers/fuel/companyController");
+
+const {
+  assignStationStaffByEmail,
+  getStationStaff,
+  deactivateStationStaff,
+  reactivateStationStaff,
+  updateStationStaffRole,
+} = require("../controllers/fuel/staffController");
 
 
 
-  
-} = require("../controllers/fuelController");
+
+
 
 const router = express.Router();
-const stationAccessMiddleware = require("../middleware/stationAccessMiddleware");
-const adminMiddleware = require("../middleware/adminMiddleware");
-const stationManagerMiddleware = require("../middleware/stationManagerMiddleware");
+
 
 
 
@@ -51,6 +70,18 @@ router.get(
   adminMiddleware,
   getGasCompanies
 );
+
+
+//
+
+
+router.post(
+  "/companies/:companyId/branches",
+  authMiddleware,
+  adminMiddleware,
+  createGasStationBranch
+);
+
 
 //
 router.get(
@@ -70,7 +101,8 @@ router.get(
 
 
 
-//
+
+
 //
 router.get(
   "/companies/:companyId/dashboard",
@@ -79,11 +111,10 @@ router.get(
 );
 //
 
-router.post(
-  "/companies/:companyId/branches",
+router.get(
+  "/companies/:companyId/wallets",
   authMiddleware,
-  adminMiddleware,
-  createGasStationBranch
+  getGasCompanyWallets
 );
 
 router.get(
