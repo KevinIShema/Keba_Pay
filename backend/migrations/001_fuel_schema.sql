@@ -188,17 +188,20 @@ ON fuel_payment_requests(paid_transaction_id);
 CREATE TABLE fuel_payments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
-  branch_id UUID NOT NULL
-    REFERENCES gas_station_branches(id) ON DELETE RESTRICT,
-
   driver_user_id UUID NOT NULL
     REFERENCES users(id) ON DELETE RESTRICT,
 
+  branch_id UUID NOT NULL
+    REFERENCES gas_station_branches(id) ON DELETE RESTRICT,
+
+  station_wallet_id UUID
+    REFERENCES wallets(id) ON DELETE RESTRICT,
+
+  fuel_request_id UUID
+    REFERENCES fuel_payment_requests(id) ON DELETE SET NULL,
+
   transaction_id UUID NOT NULL
     REFERENCES transactions(id) ON DELETE RESTRICT,
-
-  fuel_payment_request_id UUID
-    REFERENCES fuel_payment_requests(id) ON DELETE SET NULL,
 
   amount NUMERIC(14, 2) NOT NULL
     CHECK (amount > 0),
@@ -218,6 +221,12 @@ CREATE TABLE fuel_payments (
   updated_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
 
+
+CREATE INDEX idx_fuel_payments_station_wallet_id
+ON fuel_payments(station_wallet_id);
+
+CREATE INDEX idx_fuel_payments_fuel_request_id
+ON fuel_payments(fuel_request_id);
 CREATE INDEX idx_fuel_payments_driver_user_id
 ON fuel_payments(driver_user_id);
 

@@ -820,18 +820,18 @@ const payFuelRequest = async (req, res) => {
       },
       fuel_payment: {
         id: fuelPayment.id,
-        branch_name: branch.branch_name,
-        branch_code: branch.branch_code,
-        company_name: branch.company_name,
-        location: branch.location,
-        district: branch.district,
-        amount: paymentAmount,
-        fuel_type: normalizedFuelType,
-        payment_method: "manual",
+        branch_name: request.branch_name,
+        branch_code: request.branch_code,
+        company_name: request.company_name,
+        location: request.location,
+        district: request.district,
+        amount: request.amount,
+        fuel_type: request.fuel_type,
+        payment_method: "qr",
         status: fuelPayment.status || "completed",
         transaction_id: transaction.id,
         created_at: fuelPayment.created_at || transaction.created_at,
-      },
+      }
     });
   } catch (error) {
     await client.query("ROLLBACK");
