@@ -19,11 +19,15 @@ const getStationFuelSales = async (req, res) => {
         gas_station_branches.id AS branch_id,
         gas_station_branches.branch_name,
         gas_station_branches.branch_code,
+        gas_station_branches.location,
+        gas_station_branches.district,
         gas_companies.name AS company_name
       FROM gas_station_branches
       JOIN gas_companies
         ON gas_station_branches.company_id = gas_companies.id
       WHERE UPPER(TRIM(gas_station_branches.branch_code)) = $1
+        AND gas_station_branches.is_active = TRUE
+        AND gas_companies.is_active = TRUE
       `,
       [normalizedBranchCode]
     );
@@ -36,28 +40,8 @@ const getStationFuelSales = async (req, res) => {
 
     const branch = branchResult.rows[0];
 
-
     let dateFilter = "";
-
-    //
-    let requestDateFilter = "";
-    const requestParams = [companyId];
-
-    if (start_date && end_date) {
-      requestDateFilter = `
-        AND fuel_payment_requests.created_at >= $2
-        AND fuel_payment_requests.created_at < $3
-      `;
-
-      requestParams.push(start_date, end_date);
-    }
-    //
-
     const queryParams = [branch.branch_id];
-
-
-
-
 
     if (start_date && end_date) {
       dateFilter = `
@@ -129,7 +113,6 @@ const getStationFuelSales = async (req, res) => {
 const getStationFuelRequests = async (req, res) => {
   try {
     const { branchCode } = req.params;
-    
     const { status } = req.query;
 
     const normalizedBranchCode = branchCode.trim().toUpperCase();
@@ -165,6 +148,23 @@ const getStationFuelRequests = async (req, res) => {
       });
     }
 
+    // 🔥 NEW: Access awareness
+    const access = req.stationAccess;
+
+    let attendantFilter = "";
+    const queryParams = [branch.branch_id, status || null];
+
+    if (
+      access?.isAttendant &&
+      !access?.isManager &&
+      !access?.isOwner &&
+      !access?.isAdmin
+    ) {
+      attendantFilter = "AND fuel_payment_requests.attendant_id = $3";
+      queryParams.push(access.attendantId);
+    }
+
+    // 🔥 NEW: Safer filtered query
     const requestsResult = await pool.query(
       `
       SELECT
@@ -188,10 +188,11 @@ const getStationFuelRequests = async (req, res) => {
         ON station_attendants.user_id = users.id
       WHERE fuel_payment_requests.branch_id = $1
         AND ($2::fuel_request_status IS NULL OR fuel_payment_requests.status = $2::fuel_request_status)
+        ${attendantFilter}
       ORDER BY fuel_payment_requests.created_at DESC
       LIMIT 200
       `,
-      [branch.branch_id, status || null]
+      queryParams
     );
 
     res.json({
@@ -206,6 +207,7 @@ const getStationFuelRequests = async (req, res) => {
     });
   }
 };
+
 
 
 

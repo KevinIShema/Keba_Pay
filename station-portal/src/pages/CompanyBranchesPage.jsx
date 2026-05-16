@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "../api";
 import PortalLayout from "../components/PortalLayout";
+import { getCompanyBranches } from "../services/companyService";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import ErrorBox from "../components/ErrorBox";
+
+
 
 
 function CompanyBranchesPage() {
@@ -18,10 +23,11 @@ function CompanyBranchesPage() {
       setIsLoading(true);
       setMessage("");
 
-      const response = await api.get(`/fuel/companies/${companyId}/branches`);
+      const data = await getCompanyBranches(companyId);
 
-      setCompany(response.data.company);
-      setBranches(response.data.branches || []);
+      setCompany(data.company);
+      setBranches(data.branches || []);
+
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load company branches."
@@ -55,11 +61,15 @@ function CompanyBranchesPage() {
         }
     >
         {isLoading ? (
-        <div style={styles.empty}>Loading branches...</div>
+        <EmptyState title="Loading requests..." />
         ) : message ? (
-        <div style={styles.error}>{message}</div>
+        <ErrorBox message={message} />
         ) : branches.length === 0 ? (
-        <div style={styles.empty}>No branches found for this company.</div>
+        <EmptyState
+          title="No branches found"
+          message="Branches created for this company will appear here."
+        />
+        
         ) : (
         <div style={styles.tableCard}>
             <table style={styles.table}>
@@ -128,18 +138,6 @@ function CompanyBranchesPage() {
     );
 }
 
-function StatusBadge({ active }) {
-  return (
-    <span
-      style={{
-        ...styles.badge,
-        background: active ? "#16a34a" : "#dc2626",
-      }}
-    >
-      {active ? "ACTIVE" : "INACTIVE"}
-    </span>
-  );
-}
 
 const styles = {
   page: {

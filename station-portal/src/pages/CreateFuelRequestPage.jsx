@@ -1,8 +1,13 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
-import api from "../api";
 import PortalLayout from "../components/PortalLayout";
+import { createFuelRequest } from "../services/fuelRequestService";
+import { canViewStationManagement } from "../utils/roles";
+import EmptyState from "../components/EmptyState";
+import ErrorBox from "../components/ErrorBox";
+
+
 
 function CreateFuelRequestPage() {
   const { branchCode } = useParams();
@@ -34,18 +39,15 @@ function CreateFuelRequestPage() {
     setQrPayload(null);
 
     try {
-      const response = await api.post("/fuel/requests", {
-        branch_code: branchCode,
+      const data = await createFuelRequest({
+        branchCode,
         amount: parsedAmount,
-        fuel_type: fuelType,
-        pump_number: pumpNumber || null,
+        fuelType,
+        pumpNumber,
       });
 
-      setFuelRequest(response.data.fuel_request);
-
-      // QR should contain ONLY the fuel request UUID.
-      // Your Flutter scanner extracts the UUID and fetches request details.
-      setQrPayload(response.data.qr_payload.fuel_request_id);
+      setFuelRequest(data.fuel_request);
+      setQrPayload(data.qr_payload.fuel_request_id);
 
       setMessage("Fuel request created. Show this QR to the driver.");
     } catch (error) {
@@ -71,12 +73,21 @@ function CreateFuelRequestPage() {
         title="Create Fuel Request"
         subtitle={`Station code: ${branchCode}`}
         actions={
-        <button
-            style={styles.secondaryButton}
-            onClick={() => navigate("/stations")}
-        >
-            Back to Stations
-        </button>
+          <>
+            <button
+              style={styles.secondaryButton}
+              onClick={() => navigate(`/stations/${branchCode}/requests`)}
+            >
+              My QR Requests
+            </button>
+
+            <button
+              style={styles.secondaryButton}
+              onClick={() => navigate("/stations")}
+            >
+              Back to Stations
+            </button>
+          </>
         }
     >
         <div style={styles.layout}>
@@ -124,9 +135,10 @@ function CreateFuelRequestPage() {
             <h2>QR Code</h2>
 
             {!qrPayload ? (
-            <div style={styles.emptyQr}>
-                Generate a fuel request to show QR here.
-            </div>
+            <EmptyState
+              title="No QR generated yet"
+              message="Enter fuel details and generate a QR for the driver to scan."
+            />
             ) : (
             <div style={styles.qrBox}>
                 <QRCodeCanvas value={qrPayload} size={260} />

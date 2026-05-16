@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api";
 import PortalLayout from "../components/PortalLayout";
+import { getAuthToken, saveAuthSession } from "../utils/auth";
+import { loginWithEmail } from "../services/authService";
+
+
 
 
 function LoginPage() {
@@ -20,16 +23,15 @@ function LoginPage() {
     setMessage("");
 
     try {
-      const response = await api.post("/auth/login-email", {
+      const data = await loginWithEmail({
         email,
         password,
       });
 
-      localStorage.setItem("station_token", response.data.token);
-      localStorage.setItem(
-        "station_user",
-        JSON.stringify(response.data.user)
-      );
+      saveAuthSession({
+        token: data.token,
+        user: data.user,
+      });
 
       navigate("/stations");
     } catch (error) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../api";
 import PortalLayout from "../components/PortalLayout";
+import { getMyStations } from "../services/stationService";
 
 
 function MyStationsPage() {
@@ -13,10 +13,18 @@ function MyStationsPage() {
 
   const loadStations = async () => {
     try {
-      const response = await api.get("/fuel/my-stations");
+      const response = await getMyStations();
 
-      const data = response.data.stations || [];
+      const data = response.stations || [];
+
       setStations(data);
+
+      // saving after the first access role
+      if (data.length > 0) {
+        localStorage.setItem("station_access_role", data[0].access_role);
+      } else {
+        localStorage.removeItem("station_access_role");
+      }
 
       if (data.length === 1 && data[0].access_role === "attendant") {
         navigate(`/stations/${data[0].branch_code}/create-request`);

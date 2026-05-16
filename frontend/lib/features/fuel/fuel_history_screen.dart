@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'fuel_service.dart';
+import 'fuel_payment_detail_screen.dart';
+
+
 
 class FuelHistoryScreen extends StatefulWidget {
   const FuelHistoryScreen({super.key});
@@ -67,6 +70,16 @@ class _FuelHistoryScreenState extends State<FuelHistoryScreen> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => FuelPaymentDetailScreen(
+                                  payment: payment,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       );
                     },

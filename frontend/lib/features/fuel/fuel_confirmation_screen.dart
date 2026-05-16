@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'fuel_service.dart';
 import 'fuel_receipt_screen.dart';
+import 'fuel_error_helper.dart';
 
 class FuelConfirmationScreen extends StatefulWidget {
   final String stationCode;
@@ -56,10 +57,11 @@ class _FuelConfirmationScreenState extends State<FuelConfirmationScreen> {
     setState(() {
       isPaying = false;
       isSuccess = result["success"];
-      message = result["message"];
+      message = FuelErrorHelper.friendlyMessage(result["message"]);
     });
 
-    // ✅ Your requested replacement logic
+    // Your requested replacement logic
+
     if (result["success"] == true && mounted) {
       final data = result["data"];
 

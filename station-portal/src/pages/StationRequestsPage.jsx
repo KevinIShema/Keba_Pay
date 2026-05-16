@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "../api";
 import PortalLayout from "../components/PortalLayout";
+import { getStationRequests } from "../services/stationService";
+import { cancelFuelRequest } from "../services/fuelRequestService";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import ErrorBox from "../components/ErrorBox";
+
 
 
 
@@ -20,14 +25,14 @@ function StationRequestsPage() {
       setIsLoading(true);
       setMessage("");
 
-      const url = statusFilter
-        ? `/fuel/station/${branchCode}/requests?status=${statusFilter}`
-        : `/fuel/station/${branchCode}/requests`;
+      const data = await getStationRequests({
+        branchCode,
+        status: statusFilter,
+      });
 
-      const response = await api.get(url);
+      setBranch(data.branch);
+      setRequests(data.requests || []);
 
-      setBranch(response.data.branch);
-      setRequests(response.data.requests || []);
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load fuel requests."
@@ -43,8 +48,9 @@ function StationRequestsPage() {
     if (reason === null) return;
 
     try {
-      await api.patch(`/fuel/requests/${requestId}/cancel`, {
-        reason: reason || "Cancelled from station portal",
+      await cancelFuelRequest({
+        requestId,
+        reason,
       });
 
       await loadRequests();
@@ -104,11 +110,14 @@ function StationRequestsPage() {
         </div>
 
         {isLoading ? (
-        <div style={styles.empty}>Loading requests...</div>
+        <EmptyState title="Loading requests..." /> 
         ) : message ? (
-        <div style={styles.error}>{message}</div>
+        <ErrorBox message={message} />
         ) : requests.length === 0 ? (
-        <div style={styles.empty}>No fuel requests found.</div>
+        <EmptyState
+          title="No fuel requests found"
+          message="There are no QR requests for this station and filter."
+        />
         ) : (
         <div style={styles.tableCard}>
             <table style={styles.table}>
@@ -167,25 +176,6 @@ function StationRequestsPage() {
     );
 }
 
-function StatusBadge({ status }) {
-  const colorMap = {
-    pending: "#d97706",
-    paid: "#16a34a",
-    expired: "#6b7280",
-    cancelled: "#dc2626",
-  };
-
-  return (
-    <span
-      style={{
-        ...styles.badge,
-        background: colorMap[status] || "#6b7280",
-      }}
-    >
-      {status}
-    </span>
-  );
-}
 
 const styles = {
   page: {

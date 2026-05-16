@@ -299,7 +299,7 @@ const cancelFuelPaymentRequest = async (req, res) => {
       SELECT
         users.role,
         gas_companies.owner_user_id,
-        station_attendants.id AS attendant_id
+        station_attendants.id AS attendant_id,
         station_attendants.role AS station_role
       FROM gas_station_branches
       JOIN gas_companies

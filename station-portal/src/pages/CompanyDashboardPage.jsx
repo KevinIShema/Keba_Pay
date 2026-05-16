@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "../api";
 import PortalLayout from "../components/PortalLayout";
+import { getCompanyDashboard } from "../services/companyService";
+import SummaryCard from "../components/SummaryCard";
+import EmptyState from "../components/EmptyState";
+import ErrorBox from "../components/ErrorBox";
+
 
 
 
@@ -21,14 +25,14 @@ function CompanyDashboardPage() {
       setIsLoading(true);
       setMessage("");
 
-      let url = `/fuel/companies/${companyId}/dashboard`;
+      const data = await getCompanyDashboard({
+        companyId,
+        startDate,
+        endDate,
+      });
 
-      if (startDate && endDate) {
-        url += `?start_date=${startDate}&end_date=${endDate}`;
-      }
-
-      const response = await api.get(url);
-      setDashboard(response.data);
+      setDashboard(data);
+      
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load company dashboard."
@@ -104,9 +108,9 @@ function CompanyDashboardPage() {
         </div>
 
         {isLoading ? (
-        <div style={styles.empty}>Loading company dashboard...</div>
+        <EmptyState title="Loading company dashboard..." />
         ) : message ? (
-        <div style={styles.error}>{message}</div>
+        <ErrorBox message={message} />
         ) : (
         <>
             <h2>Selected Period</h2>
@@ -213,7 +217,10 @@ function CompanyDashboardPage() {
             </div>
 
             {branchPerformance.length === 0 ? (
-                <div style={styles.empty}>No branch performance data yet.</div>
+                <EmptyState
+                  title="No branch performance data yet"
+                  message="Branch sales will appear here after fuel payments are completed."
+                />
             ) : (
                 <div style={styles.tableCard}>
                 <table style={styles.table}>
@@ -267,7 +274,10 @@ function CompanyDashboardPage() {
             <h2>Latest Payments</h2>
 
             {latestPayments.length === 0 ? (
-                <div style={styles.empty}>No latest payments yet.</div>
+                <EmptyState
+                  title="No latest payments yet"
+                  message="Recent fuel payments across this company will appear here."
+                />
             ) : (
                 <div style={styles.tableCard}>
                 <table style={styles.table}>
@@ -314,14 +324,6 @@ function CompanyDashboardPage() {
     );
 }
 
-function SummaryCard({ title, value }) {
-  return (
-    <div style={styles.card}>
-      <p style={styles.cardTitle}>{title}</p>
-      <h2 style={styles.cardValue}>{value}</h2>
-    </div>
-  );
-}
 
 const styles = {
   page: {
@@ -377,21 +379,8 @@ const styles = {
     gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
     gap: 16,
   },
-  card: {
-    background: "#fff",
-    padding: 18,
-    borderRadius: 14,
-    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-  },
-  cardTitle: {
-    color: "#666",
-    margin: 0,
-    fontSize: 14,
-  },
-  cardValue: {
-    margin: "8px 0 0",
-    fontSize: 24,
-  },
+  
+  
   section: {
     marginTop: 28,
   },

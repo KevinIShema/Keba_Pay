@@ -1,25 +1,65 @@
 import { useNavigate } from "react-router-dom";
+import appConfig from "../config/appConfig";
+import { clearAuthSession, getAuthUser } from "../utils/auth";
+import StatusBadge from "./StatusBadge";
 
 function PortalLayout({ title, subtitle, children, actions }) {
   const navigate = useNavigate();
 
-  const user = JSON.parse(localStorage.getItem("station_user") || "{}");
+  const user = getAuthUser();
+
+  const stationAccessRole =
+    localStorage.getItem("station_access_role") || null;
+
+  const displayRole = stationAccessRole || user?.role || "user";
+
+  const profileInitial =
+    user?.full_name?.charAt(0)?.toUpperCase() ||
+    user?.email?.charAt(0)?.toUpperCase() ||
+    "U";
 
   const logout = () => {
-    localStorage.removeItem("station_token");
-    localStorage.removeItem("station_user");
+    clearAuthSession();
+    localStorage.removeItem("station_access_role");
     navigate("/");
   };
+  
 
+  ///
+  const canViewStationManagement = () => {
+    return (
+      displayRole === "branch_manager" ||
+      displayRole === "gas_company_owner" ||
+      displayRole === "admin"
+    );
+  };
+
+
+  //
   return (
     <div style={styles.page}>
       <div style={styles.topBar}>
-        <div>
-          <strong>Keba Station Portal</strong>
-          {user?.full_name && (
-            <span style={styles.userText}>Logged in as {user.full_name}</span>
-          )}
+        <div style={styles.brandBlock}>
+          <strong>{appConfig.appName}</strong>
         </div>
+
+        {user && (
+          <div style={styles.profileBlock}>
+            <div style={styles.avatar}>{profileInitial}</div>
+
+            <div>
+              <div style={styles.profileName}>
+                {user.full_name || "Station User"}
+              </div>
+
+              <div style={styles.profileEmail}>
+                {user.email || "No email"}
+              </div>
+            </div>
+
+            <StatusBadge status={displayRole} />
+          </div>
+        )}
 
         <div style={styles.navActions}>
           <button style={styles.navButton} onClick={() => navigate("/stations")}>
@@ -38,7 +78,32 @@ function PortalLayout({ title, subtitle, children, actions }) {
           {subtitle && <p style={styles.subtitle}>{subtitle}</p>}
         </div>
 
-        {actions && <div style={styles.actions}>{actions}</div>}
+        {actions && (
+          <div style={styles.actions}>
+            {actions}
+
+            {canViewStationManagement() && (
+              <button
+                style={styles.navButton}
+                onClick={() => navigate(`/stations/${branchCode}/staff`)}
+              >
+                Staff
+              </button>
+            )}
+
+            {canViewStationManagement() && (
+              <button
+                style={styles.secondaryButton}
+                onClick={() => navigate(`/stations/${branchCode}/dashboard`)}
+              >
+                Dashboard
+              </button>
+            )}
+
+            
+          </div>
+        )}
+
       </div>
 
       {children}
@@ -63,11 +128,38 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     gap: 16,
+    flexWrap: "wrap",
   },
-  userText: {
-    marginLeft: 14,
-    fontSize: 13,
+  brandBlock: {
+    display: "flex",
+    alignItems: "center",
+  },
+  profileBlock: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    background: "#1f2937",
+    padding: "8px 10px",
+    borderRadius: 12,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: "50%",
+    background: "#fbbf24",
+    color: "#111827",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontWeight: 800,
+  },
+  profileName: {
+    fontWeight: 700,
+    fontSize: 14,
+  },
+  profileEmail: {
     color: "#d1d5db",
+    fontSize: 12,
   },
   navActions: {
     display: "flex",

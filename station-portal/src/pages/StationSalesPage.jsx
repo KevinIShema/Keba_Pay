@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "../api";
 import PortalLayout from "../components/PortalLayout";
-
+import { getStationSales } from "../services/stationService";
+import SummaryCard from "../components/SummaryCard";
+import EmptyState from "../components/EmptyState";
+import ErrorBox from "../components/ErrorBox";
 
 
 function StationSalesPage() {
@@ -20,14 +22,13 @@ function StationSalesPage() {
       setIsLoading(true);
       setMessage("");
 
-      let url = `/fuel/station/${branchCode}/sales`;
+      const data = await getStationSales({
+        branchCode,
+        startDate,
+        endDate,
+      });
 
-      if (startDate && endDate) {
-        url += `?start_date=${startDate}&end_date=${endDate}`;
-      }
-
-      const response = await api.get(url);
-      setSalesData(response.data);
+      setSalesData(data);
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load sales report."
@@ -105,9 +106,9 @@ function StationSalesPage() {
       </div>
 
       {isLoading ? (
-        <div style={styles.empty}>Loading sales report...</div>
+        <EmptyState title="Loading sales report..." />
       ) : message ? (
-        <div style={styles.error}>{message}</div>
+        <ErrorBox message={message} />
       ) : (
         <>
           <div style={styles.grid}>
@@ -138,7 +139,10 @@ function StationSalesPage() {
             <h2>Payments</h2>
 
             {payments.length === 0 ? (
-              <div style={styles.empty}>No payments found for this period.</div>
+              <EmptyState
+                title="No payments found"
+                message="Try changing the date filter or check again later."
+              />
             ) : (
               <div style={styles.tableCard}>
                 <table style={styles.table}>
@@ -185,14 +189,6 @@ function StationSalesPage() {
   );
 }
 
-function SummaryCard({ title, value }) {
-  return (
-    <div style={styles.card}>
-      <p style={styles.cardTitle}>{title}</p>
-      <h2 style={styles.cardValue}>{value}</h2>
-    </div>
-  );
-}
 
 const styles = {
   page: {
@@ -242,21 +238,8 @@ const styles = {
     gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
     gap: 16,
   },
-  card: {
-    background: "#fff",
-    padding: 18,
-    borderRadius: 14,
-    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-  },
-  cardTitle: {
-    color: "#666",
-    margin: 0,
-    fontSize: 14,
-  },
-  cardValue: {
-    margin: "8px 0 0",
-    fontSize: 24,
-  },
+  
+  
   section: {
     marginTop: 28,
   },

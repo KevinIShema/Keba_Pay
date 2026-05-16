@@ -10,6 +10,9 @@ import CompanyBranchesPage from "./pages/CompanyBranchesPage";
 import CompanyStaffPage from "./pages/CompanyStaffPage";
 import CompanyWalletsPage from "./pages/CompanyWalletsPage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import StationStaffPage from "./pages/StationStaffPage";
+import NotFoundPage from "./pages/NotFoundPage";
+
 
 
 function App() {
@@ -96,6 +99,27 @@ function App() {
           element={
             <ProtectedRoute>
               <CompanyWalletsPage />
+            </ProtectedRoute>
+          }
+        />
+
+
+         
+        <Route
+          path="/stations/:branchCode/staff"
+          element={
+            <ProtectedRoute>
+              <StationStaffPage />
+            </ProtectedRoute>
+          }
+        />
+
+        
+        <Route
+          path="*"
+          element={
+            <ProtectedRoute>
+              <NotFoundPage />
             </ProtectedRoute>
           }
         />

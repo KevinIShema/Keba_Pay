@@ -188,6 +188,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                         child: const Text("Buy Airtime"),
                       ),
+                      
+                      
                       ElevatedButton(
                         onPressed: () async {
                           final result = await Navigator.push(
@@ -196,10 +198,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               builder: (_) => const PayFuelScreen(),
                             ),
                           );
-                          if (result == true) await loadWallet();
+
+                          if (result == true && context.mounted) {
+                            await loadWallet();
+                          }
                         },
                         child: const Text("Pay Fuel"),
                       ),
+
+
+                        
                       if (!pinSet)
                         ElevatedButton(
                           onPressed: () async {

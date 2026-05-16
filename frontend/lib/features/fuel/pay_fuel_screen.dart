@@ -3,6 +3,7 @@ import 'fuel_service.dart';
 import 'fuel_confirmation_screen.dart';
 import 'fuel_qr_scanner_screen.dart';
 import 'fuel_history_screen.dart';
+import 'fuel_error_helper.dart';
 
 class PayFuelScreen extends StatefulWidget {
   const PayFuelScreen({super.key});
@@ -59,7 +60,7 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
 
     if (result["success"] != true) {
       setState(() {
-        message = result["message"];
+        message = FuelErrorHelper.friendlyMessage(result["message"]);
       });
       return;
     }

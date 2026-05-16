@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../api";
 import PortalLayout from "../components/PortalLayout";
+import { getCompanyWallets } from "../services/companyService";
+import SummaryCard from "../components/SummaryCard";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import ErrorBox from "../components/ErrorBox";
 
 
 
@@ -22,11 +27,12 @@ function CompanyWalletsPage() {
       setIsLoading(true);
       setMessage("");
 
-      const response = await api.get(`/fuel/companies/${companyId}/wallets`);
+      const data = await getCompanyWallets(companyId);
 
-      setCompany(response.data.company);
-      setSummary(response.data.summary);
-      setWallets(response.data.wallets || []);
+      setCompany(data.company);
+      setSummary(data.summary);
+      setWallets(data.wallets || []);
+
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load company wallets."
@@ -60,39 +66,29 @@ function CompanyWalletsPage() {
         }
     >
         {isLoading ? (
-        <div style={styles.empty}>Loading wallets...</div>
+        <EmptyState title="Loading wallets..." />
         ) : message ? (
-        <div style={styles.error}>{message}</div>
+        <ErrorBox message={message} />
         ) : (
-        <>
-            {/* keep your existing summary grid and table here */}
-        </>
+          <>
+            {wallets.length === 0 ? (
+              <EmptyState
+                title="No branch wallets found"
+                message="Branch wallets will appear here once branches are created."
+              />
+            ) : (
+              <>
+                {/* keep your existing summary grid and table here */}
+              </>
+            )}
+          </>
         )}
+
     </PortalLayout>
     );
 }
 
-function SummaryCard({ title, value }) {
-  return (
-    <div style={styles.card}>
-      <p style={styles.cardTitle}>{title}</p>
-      <h2 style={styles.cardValue}>{value}</h2>
-    </div>
-  );
-}
 
-function StatusBadge({ active }) {
-  return (
-    <span
-      style={{
-        ...styles.badge,
-        background: active ? "#16a34a" : "#dc2626",
-      }}
-    >
-      {active ? "ACTIVE" : "INACTIVE"}
-    </span>
-  );
-}
 
 const styles = {
   page: {
@@ -126,21 +122,8 @@ const styles = {
     gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
     gap: 16,
   },
-  card: {
-    background: "#fff",
-    padding: 18,
-    borderRadius: 14,
-    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-  },
-  cardTitle: {
-    color: "#666",
-    margin: 0,
-    fontSize: 14,
-  },
-  cardValue: {
-    margin: "8px 0 0",
-    fontSize: 24,
-  },
+
+ 
   section: {
     marginTop: 28,
   },

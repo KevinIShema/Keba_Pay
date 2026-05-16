@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "../api";
+
 import PortalLayout from "../components/PortalLayout";
+import { getCompanyStaff } from "../services/companyService";
+import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import ErrorBox from "../components/ErrorBox";
+
 
 
 
@@ -20,10 +25,11 @@ function CompanyStaffPage() {
       setIsLoading(true);
       setMessage("");
 
-      const response = await api.get(`/fuel/companies/${companyId}/staff`);
+      const data = await getCompanyStaff(companyId);
 
-      setCompany(response.data.company);
-      setStaff(response.data.staff || []);
+      setCompany(data.company);
+      setStaff(data.staff || []);
+
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load company staff."
@@ -75,11 +81,14 @@ function CompanyStaffPage() {
         </div>
 
         {isLoading ? (
-        <div style={styles.empty}>Loading staff...</div>
+        <EmptyState title="Loading staff..." />
         ) : message ? (
-        <div style={styles.error}>{message}</div>
+        <ErrorBox message={message} />
         ) : filteredStaff.length === 0 ? (
-        <div style={styles.empty}>No staff found.</div>
+        <EmptyState
+          title="No staff found"
+          message="Assigned managers and attendants will appear here."
+        />
         ) : (
         <div style={styles.tableCard}>
             <table style={styles.table}>
@@ -102,7 +111,7 @@ function CompanyStaffPage() {
                     <td style={styles.td}>{person.email}</td>
                     <td style={styles.td}>{person.phone_number || "N/A"}</td>
                     <td style={styles.td}>
-                    <RoleBadge role={person.role} />
+                    <StatusBadge status={person.role} />
                     </td>
                     <td style={styles.td}>
                     {person.branch_name} ({person.branch_code})
@@ -123,34 +132,7 @@ function CompanyStaffPage() {
     );
 }
 
-function RoleBadge({ role }) {
-  const label =
-    role === "branch_manager" ? "BRANCH MANAGER" : "ATTENDANT";
 
-  return (
-    <span
-      style={{
-        ...styles.badge,
-        background: role === "branch_manager" ? "#2563eb" : "#111827",
-      }}
-    >
-      {label}
-    </span>
-  );
-}
-
-function StatusBadge({ active }) {
-  return (
-    <span
-      style={{
-        ...styles.badge,
-        background: active ? "#16a34a" : "#dc2626",
-      }}
-    >
-      {active ? "ACTIVE" : "INACTIVE"}
-    </span>
-  );
-}
 
 const styles = {
   page: {

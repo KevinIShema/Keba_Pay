@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 import '../../core/api_constants.dart';
 import '../../core/secure_storage.dart';
 
+
+
 class FuelService {
   Future<Map<String, dynamic>> getBranchByCode(String branchCode) async {
     try {
