@@ -113,7 +113,7 @@ const login = async (req, res) => {
           `
           UPDATE users
           SET failed_login_attempts = $1,
-              locked_until = now() + interval '15 minutes'
+              locked_until = now() + interval '3 minutes'
           WHERE id = $2
           `,
           [newAttempts, user.id]
