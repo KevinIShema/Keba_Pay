@@ -403,9 +403,14 @@ const payFuelManual = async (req, res) => {
         branch_name: branch.branch_name,
         branch_code: branch.branch_code,
         company_name: branch.company_name,
+        location: branch.location,
+        district: branch.district,
         amount: paymentAmount,
         fuel_type: normalizedFuelType,
         payment_method: "manual",
+        status: fuelPayment.status || "completed",
+        transaction_id: transaction.id,
+        created_at: fuelPayment.created_at || transaction.created_at,
       },
     });
   } catch (error) {
@@ -741,6 +746,33 @@ const payFuelRequest = async (req, res) => {
       ]
     );
 
+
+    const receiptResult = await client.query(
+      `
+      SELECT
+        fuel_payments.id,
+        fuel_payments.amount,
+        fuel_payments.fuel_type,
+        fuel_payments.payment_method,
+        fuel_payments.status,
+        fuel_payments.created_at,
+        fuel_payments.transaction_id,
+
+        gas_companies.name AS company_name,
+        gas_station_branches.branch_name,
+        gas_station_branches.branch_code,
+        gas_station_branches.location,
+        gas_station_branches.district
+      FROM fuel_payments
+      JOIN gas_station_branches
+        ON fuel_payments.branch_id = gas_station_branches.id
+      JOIN gas_companies
+        ON gas_station_branches.company_id = gas_companies.id
+      WHERE fuel_payments.id = $1
+      `,
+      [fuelPaymentResult.rows[0].id]
+    );
+
     const fuelPayment = fuelPaymentResult.rows[0];
 
     // Notify driver
@@ -778,7 +810,7 @@ const payFuelRequest = async (req, res) => {
     });
 
     res.json({
-      message: "Fuel request payment successful",
+      message: "Fuel payment successful",
       transaction: {
         id: transaction.id,
         amount: paymentAmount,
@@ -788,14 +820,17 @@ const payFuelRequest = async (req, res) => {
       },
       fuel_payment: {
         id: fuelPayment.id,
-        branch_name: fuelRequest.branch_name,
-        branch_code: fuelRequest.branch_code,
-        company_name: fuelRequest.company_name,
+        branch_name: branch.branch_name,
+        branch_code: branch.branch_code,
+        company_name: branch.company_name,
+        location: branch.location,
+        district: branch.district,
         amount: paymentAmount,
-        fuel_type: fuelRequest.fuel_type,
-        pump_number: fuelRequest.pump_number,
-        payment_method: "qr",
-        fuel_request_id: fuelRequest.id,
+        fuel_type: normalizedFuelType,
+        payment_method: "manual",
+        status: fuelPayment.status || "completed",
+        transaction_id: transaction.id,
+        created_at: fuelPayment.created_at || transaction.created_at,
       },
     });
   } catch (error) {
