@@ -23,11 +23,19 @@ function CreateFuelRequestPage() {
   const createRequest = async (e) => {
     e.preventDefault();
 
+    if (isLoading) return;
+
     const parsedAmount = Number(amount);
 
     if (!Number.isInteger(parsedAmount) || parsedAmount < 100) {
       setIsSuccess(false);
       setMessage("Enter a valid amount. Minimum is 100 RWF.");
+      return;
+    }
+
+    if (!["petrol", "diesel"].includes(fuelType)) {
+      setIsSuccess(false);
+      setMessage("Please select a valid fuel type.");
       return;
     }
 
@@ -42,10 +50,8 @@ function CreateFuelRequestPage() {
         branchCode,
         amount: parsedAmount,
         fuelType,
-        pumpNumber,
+        pumpNumber: pumpNumber.trim(),
       });
-
-      console.log("Full backend response:", data);
 
       const createdFuelRequest =
         data?.fuel_request || data?.request || data?.fuelRequest || null;
@@ -56,19 +62,11 @@ function CreateFuelRequestPage() {
         data?.request_id ||
         data?.id;
 
-      if (!createdFuelRequest) {
+      if (!createdFuelRequest || !generatedRequestId) {
         setIsSuccess(false);
-        setMessage("Fuel request created, but request details were missing.");
+        setMessage("Fuel request was created, but QR details were missing.");
         return;
       }
-
-      if (!generatedRequestId) {
-        setIsSuccess(false);
-        setMessage("Fuel request created, but QR request ID was missing.");
-        return;
-      }
-
-      console.log("Generated QR payload:", generatedRequestId);
 
       setFuelRequest(createdFuelRequest);
       setQrPayload(String(generatedRequestId));
@@ -106,19 +104,12 @@ function CreateFuelRequestPage() {
           >
             My QR Requests
           </button>
-
-          <button
-            style={styles.secondaryButton}
-            onClick={() => navigate("/stations")}
-          >
-            Back to Stations
-          </button>
         </>
       }
     >
       <div style={styles.layout}>
         <form onSubmit={createRequest} style={styles.card}>
-          <h2>Fuel details</h2>
+          <h2 style={styles.sectionTitle}>Fuel details</h2>
 
           <label style={styles.label}>Amount (RWF)</label>
           <input
@@ -129,6 +120,7 @@ function CreateFuelRequestPage() {
             placeholder="Example: 10000"
             min="100"
             required
+            disabled={isLoading}
           />
 
           <label style={styles.label}>Fuel type</label>
@@ -136,6 +128,7 @@ function CreateFuelRequestPage() {
             style={styles.input}
             value={fuelType}
             onChange={(e) => setFuelType(e.target.value)}
+            disabled={isLoading}
           >
             <option value="petrol">Petrol</option>
             <option value="diesel">Diesel</option>
@@ -147,6 +140,7 @@ function CreateFuelRequestPage() {
             value={pumpNumber}
             onChange={(e) => setPumpNumber(e.target.value)}
             placeholder="Example: PUMP-1"
+            disabled={isLoading}
           />
 
           <button type="submit" style={styles.button} disabled={isLoading}>
@@ -156,16 +150,10 @@ function CreateFuelRequestPage() {
           {message && (
             <p style={isSuccess ? styles.success : styles.error}>{message}</p>
           )}
-
-          {qrPayload && (
-            <p style={styles.qrPayloadText}>
-              QR Payload: <span>{qrPayload}</span>
-            </p>
-          )}
         </form>
 
         <div style={styles.card}>
-          <h2>QR Code</h2>
+          <h2 style={styles.sectionTitle}>QR Code</h2>
 
           {!qrPayload || !fuelRequest ? (
             <EmptyState
@@ -180,17 +168,22 @@ function CreateFuelRequestPage() {
                 <p>
                   <strong>Amount:</strong> {fuelRequest.amount} RWF
                 </p>
+
                 <p>
                   <strong>Fuel:</strong>{" "}
                   {fuelRequest.fuel_type?.toUpperCase() || "N/A"}
                 </p>
+
                 <p>
                   <strong>Pump:</strong>{" "}
                   {fuelRequest.pump_number || "Not specified"}
                 </p>
+
                 <p>
-                  <strong>Status:</strong> {fuelRequest.status || "pending"}
+                  <strong>Status:</strong>{" "}
+                  {(fuelRequest.status || "pending").toUpperCase()}
                 </p>
+
                 <p>
                   <strong>Expires:</strong>{" "}
                   {fuelRequest.expires_at
@@ -221,6 +214,10 @@ const styles = {
     padding: 22,
     borderRadius: 14,
     boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
+  },
+  sectionTitle: {
+    marginTop: 0,
+    marginBottom: 18,
   },
   label: {
     display: "block",
@@ -267,12 +264,6 @@ const styles = {
     background: "#f9fafb",
     padding: 14,
     borderRadius: 10,
-  },
-  qrPayloadText: {
-    marginTop: 10,
-    fontWeight: 700,
-    color: "#111827",
-    wordBreak: "break-all",
   },
   success: {
     marginTop: 16,

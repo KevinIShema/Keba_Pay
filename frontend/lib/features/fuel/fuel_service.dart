@@ -323,11 +323,6 @@ class FuelService {
 
       final cleanRequestId = extractFuelRequestId(requestId);
 
-      print("RAW PAY QR REQUEST ID: $requestId");
-      print("CLEAN PAY QR REQUEST ID: $cleanRequestId");
-      print("PAY QR URL: ${ApiConstants.baseUrl}/fuel/requests/$cleanRequestId/pay");
-
-
       if (cleanRequestId == null) {
         return {
           "success": false,
@@ -353,8 +348,6 @@ class FuelService {
           )
           .timeout(const Duration(seconds: 15));
 
-      print("Fuel QR pay status: ${response.statusCode}");
-      print("Fuel QR pay body: ${response.body}");
 
       final data = _decodeJsonObject(response.body);
 
