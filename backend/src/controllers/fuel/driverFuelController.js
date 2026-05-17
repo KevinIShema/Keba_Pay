@@ -4,7 +4,6 @@ const { createNotification } = require("../../services/notificationService");
 const logAuditEvent = require("../../utils/auditLogger");
 
 
-
 // getbranch by code function 
 
 
@@ -106,12 +105,13 @@ const payFuelManual = async (req, res) => {
     }
 
     const allowedFuelTypes = ["petrol", "diesel"];
+
     const normalizedFuelType =
       fuel_type && fuel_type.trim() !== ""
         ? fuel_type.trim().toLowerCase()
-        : null;
+        : "petrol";
 
-    if (normalizedFuelType && !allowedFuelTypes.includes(normalizedFuelType)) {
+    if (!allowedFuelTypes.includes(normalizedFuelType)) {
       return res.status(400).json({
         message: "Invalid fuel type",
       });
@@ -119,7 +119,6 @@ const payFuelManual = async (req, res) => {
 
     await client.query("BEGIN");
 
-    // Prevent duplicate payment
     const existingTxn = await client.query(
       `
       SELECT *
@@ -139,7 +138,6 @@ const payFuelManual = async (req, res) => {
       });
     }
 
-    // Verify transaction PIN
     const userResult = await client.query(
       `
       SELECT transaction_pin_hash, transaction_pin_set
@@ -172,19 +170,21 @@ const payFuelManual = async (req, res) => {
       });
     }
 
-    // Find station branch
     const branchResult = await client.query(
       `
       SELECT
         gas_station_branches.id AS branch_id,
         gas_station_branches.branch_name,
         gas_station_branches.branch_code,
+        gas_station_branches.location,
+        gas_station_branches.district,
         gas_station_branches.wallet_id AS station_wallet_id,
-        gas_companies.name AS company_name
+        gas_companies.name AS company_name,
+        gas_companies.owner_user_id
       FROM gas_station_branches
       JOIN gas_companies
         ON gas_station_branches.company_id = gas_companies.id
-      WHERE gas_station_branches.branch_code = $1
+      WHERE UPPER(TRIM(gas_station_branches.branch_code)) = $1
         AND gas_station_branches.is_active = TRUE
         AND gas_companies.is_active = TRUE
       `,
@@ -201,7 +201,6 @@ const payFuelManual = async (req, res) => {
 
     const branch = branchResult.rows[0];
 
-    // Lock driver wallet
     const driverWalletResult = await client.query(
       `
       SELECT *
@@ -217,13 +216,12 @@ const payFuelManual = async (req, res) => {
       await client.query("ROLLBACK");
 
       return res.status(404).json({
-        message: "Driver wallet not found",
+        message: "Wallet not found",
       });
     }
 
     const driverWallet = driverWalletResult.rows[0];
 
-    // Lock station wallet
     const stationWalletResult = await client.query(
       `
       SELECT *
@@ -261,7 +259,6 @@ const payFuelManual = async (req, res) => {
       });
     }
 
-    // Deduct driver
     await client.query(
       `
       UPDATE wallets
@@ -272,7 +269,6 @@ const payFuelManual = async (req, res) => {
       [paymentAmount, driverWallet.id]
     );
 
-    // Credit station
     await client.query(
       `
       UPDATE wallets
@@ -283,7 +279,6 @@ const payFuelManual = async (req, res) => {
       [paymentAmount, stationWallet.id]
     );
 
-    // Record transaction
     const txnResult = await client.query(
       `
       INSERT INTO transactions
@@ -320,7 +315,6 @@ const payFuelManual = async (req, res) => {
 
     const transaction = txnResult.rows[0];
 
-    // Record fuel payment
     const fuelPaymentResult = await client.query(
       `
       INSERT INTO fuel_payments
@@ -357,21 +351,41 @@ const payFuelManual = async (req, res) => {
 
     const fuelPayment = fuelPaymentResult.rows[0];
 
-    // Driver notification
     await createNotification({
       client,
       userId: driverUserId,
       title: "Fuel payment successful",
       message: `You paid ${paymentAmount} RWF to ${branch.branch_name}.`,
-      type: "fuel_payment",
+      type: "fuel_payment_successful",
       metadata: {
-        amount: paymentAmount,
-        branch_code: branch.branch_code,
-        branch_name: branch.branch_name,
-        transaction_id: transaction.id,
         fuel_payment_id: fuelPayment.id,
+        transaction_id: transaction.id,
+        branch_id: branch.branch_id,
+        branch_code: branch.branch_code,
+        amount: paymentAmount,
+        fuel_type: normalizedFuelType,
+        payment_method: "manual",
       },
     });
+
+    if (branch.owner_user_id && branch.owner_user_id !== driverUserId) {
+      await createNotification({
+        client,
+        userId: branch.owner_user_id,
+        title: "Fuel payment received",
+        message: `${branch.branch_name} received ${paymentAmount} RWF fuel payment.`,
+        type: "fuel_payment_received",
+        metadata: {
+          fuel_payment_id: fuelPayment.id,
+          transaction_id: transaction.id,
+          branch_id: branch.branch_id,
+          branch_code: branch.branch_code,
+          amount: paymentAmount,
+          fuel_type: normalizedFuelType,
+          payment_method: "manual",
+        },
+      });
+    }
 
     await client.query("COMMIT");
 
@@ -416,7 +430,7 @@ const payFuelManual = async (req, res) => {
   } catch (error) {
     await client.query("ROLLBACK");
 
-    console.error(error);
+    console.error("Pay fuel manual error:", error);
 
     res.status(500).json({
       message: "Server error",
@@ -425,7 +439,6 @@ const payFuelManual = async (req, res) => {
     client.release();
   }
 };
-
 
 
 // Payfuel request function 
@@ -854,13 +867,13 @@ const payFuelRequest = async (req, res) => {
     const { requestId } = req.params;
     const { transaction_pin, idempotency_key } = req.body;
 
-    require("dotenv").config();
-
     const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
 
     if (!uuidRegex.test(requestId)) {
-      return res.status(400).json({ message: "Invalid fuel request ID" });
+      return res.status(400).json({
+        message: "Invalid fuel request ID",
+      });
     }
 
     if (!transaction_pin || !idempotency_key) {
@@ -871,23 +884,31 @@ const payFuelRequest = async (req, res) => {
 
     await client.query("BEGIN");
 
-    // Prevent duplicate payment
     const existingTxn = await client.query(
-      `SELECT * FROM transactions WHERE idempotency_key = $1 LIMIT 1`,
+      `
+      SELECT *
+      FROM transactions
+      WHERE idempotency_key = $1
+      LIMIT 1
+      `,
       [idempotency_key]
     );
 
     if (existingTxn.rows.length > 0) {
       await client.query("ROLLBACK");
+
       return res.status(200).json({
         message: "Duplicate request ignored",
         transaction: existingTxn.rows[0],
       });
     }
 
-    // Verify PIN
     const userResult = await client.query(
-      `SELECT transaction_pin_hash, transaction_pin_set FROM users WHERE id = $1`,
+      `
+      SELECT transaction_pin_hash, transaction_pin_set
+      FROM users
+      WHERE id = $1
+      `,
       [driverUserId]
     );
 
@@ -895,7 +916,10 @@ const payFuelRequest = async (req, res) => {
 
     if (!user || !user.transaction_pin_set) {
       await client.query("ROLLBACK");
-      return res.status(400).json({ message: "Transaction PIN not set" });
+
+      return res.status(400).json({
+        message: "Transaction PIN not set",
+      });
     }
 
     const validPin = await bcrypt.compare(
@@ -905,18 +929,32 @@ const payFuelRequest = async (req, res) => {
 
     if (!validPin) {
       await client.query("ROLLBACK");
-      return res.status(401).json({ message: "Invalid transaction PIN" });
+
+      return res.status(401).json({
+        message: "Invalid transaction PIN",
+      });
     }
 
-    // Lock request
     const requestResult = await client.query(
       `
       SELECT
-        fuel_payment_requests.*,
+        fuel_payment_requests.id,
+        fuel_payment_requests.branch_id,
+        fuel_payment_requests.attendant_id,
+        fuel_payment_requests.amount,
+        fuel_payment_requests.fuel_type,
+        fuel_payment_requests.pump_number,
+        fuel_payment_requests.status,
+        fuel_payment_requests.expires_at,
+
         gas_station_branches.branch_name,
         gas_station_branches.branch_code,
+        gas_station_branches.location,
+        gas_station_branches.district,
         gas_station_branches.wallet_id AS station_wallet_id,
-        gas_companies.name AS company_name
+
+        gas_companies.name AS company_name,
+        gas_companies.owner_user_id
       FROM fuel_payment_requests
       JOIN gas_station_branches
         ON fuel_payment_requests.branch_id = gas_station_branches.id
@@ -930,13 +968,17 @@ const payFuelRequest = async (req, res) => {
 
     if (requestResult.rows.length === 0) {
       await client.query("ROLLBACK");
-      return res.status(404).json({ message: "Fuel payment request not found" });
+
+      return res.status(404).json({
+        message: "Fuel payment request not found",
+      });
     }
 
     const fuelRequest = requestResult.rows[0];
 
     if (fuelRequest.status !== "pending") {
       await client.query("ROLLBACK");
+
       return res.status(400).json({
         message: `Fuel payment request is already ${fuelRequest.status}`,
       });
@@ -947,44 +989,77 @@ const payFuelRequest = async (req, res) => {
       new Date(fuelRequest.expires_at) < new Date()
     ) {
       await client.query(
-        `UPDATE fuel_payment_requests SET status = 'expired' WHERE id = $1`,
+        `
+        UPDATE fuel_payment_requests
+        SET status = 'expired',
+            updated_at = now()
+        WHERE id = $1
+        `,
         [requestId]
       );
 
-      await client.query("ROLLBACK");
-      return res.status(400).json({ message: "Fuel payment request expired" });
+      await client.query("COMMIT");
+
+      return res.status(400).json({
+        message: "Fuel payment request expired",
+      });
     }
 
     const paymentAmount = Number(fuelRequest.amount);
 
-    // Lock driver wallet
+    if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(400).json({
+        message: "Invalid fuel payment amount",
+      });
+    }
+
     const driverWalletResult = await client.query(
-      `SELECT * FROM wallets WHERE user_id = $1 AND currency = 'RWF' FOR UPDATE`,
+      `
+      SELECT *
+      FROM wallets
+      WHERE user_id = $1
+        AND currency = 'RWF'
+      FOR UPDATE
+      `,
       [driverUserId]
     );
 
     if (driverWalletResult.rows.length === 0) {
       await client.query("ROLLBACK");
-      return res.status(404).json({ message: "Driver wallet not found" });
+
+      return res.status(404).json({
+        message: "Wallet not found",
+      });
     }
 
     const driverWallet = driverWalletResult.rows[0];
 
-    // Lock station wallet
     const stationWalletResult = await client.query(
-      `SELECT * FROM wallets WHERE id = $1 AND currency = 'RWF' FOR UPDATE`,
+      `
+      SELECT *
+      FROM wallets
+      WHERE id = $1
+        AND currency = 'RWF'
+      FOR UPDATE
+      `,
       [fuelRequest.station_wallet_id]
     );
 
     if (stationWalletResult.rows.length === 0) {
       await client.query("ROLLBACK");
-      return res.status(404).json({ message: "Station wallet not found" });
+
+      return res.status(404).json({
+        message: "Station wallet not found",
+      });
     }
 
     const stationWallet = stationWalletResult.rows[0];
 
     if (driverWallet.id === stationWallet.id) {
       await client.query("ROLLBACK");
+
       return res.status(400).json({
         message: "Cannot pay your own station wallet",
       });
@@ -992,27 +1067,46 @@ const payFuelRequest = async (req, res) => {
 
     if (Number(driverWallet.balance) < paymentAmount) {
       await client.query("ROLLBACK");
-      return res.status(400).json({ message: "Insufficient balance" });
+
+      return res.status(400).json({
+        message: "Insufficient balance",
+      });
     }
 
-    // Deduct driver
     await client.query(
-      `UPDATE wallets SET balance = balance - $1, updated_at = now() WHERE id = $2`,
+      `
+      UPDATE wallets
+      SET balance = balance - $1,
+          updated_at = now()
+      WHERE id = $2
+      `,
       [paymentAmount, driverWallet.id]
     );
 
-    // Credit station
     await client.query(
-      `UPDATE wallets SET balance = balance + $1, updated_at = now() WHERE id = $2`,
+      `
+      UPDATE wallets
+      SET balance = balance + $1,
+          updated_at = now()
+      WHERE id = $2
+      `,
       [paymentAmount, stationWallet.id]
     );
 
-    // Create transaction
     const txnResult = await client.query(
       `
       INSERT INTO transactions
-      (wallet_id, related_wallet_id, amount, type, status, idempotency_key, metadata, processed_at)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,now())
+      (
+        wallet_id,
+        related_wallet_id,
+        amount,
+        type,
+        status,
+        idempotency_key,
+        metadata,
+        processed_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
       RETURNING *
       `,
       [
@@ -1037,25 +1131,35 @@ const payFuelRequest = async (req, res) => {
 
     const transaction = txnResult.rows[0];
 
-    // Mark request paid
     await client.query(
       `
       UPDATE fuel_payment_requests
       SET status = 'paid',
           paid_by_user_id = $1,
           paid_transaction_id = $2,
-          paid_at = now()
+          paid_at = now(),
+          updated_at = now()
       WHERE id = $3
       `,
       [driverUserId, transaction.id, requestId]
     );
 
-    // Create fuel payment
     const fuelPaymentResult = await client.query(
       `
       INSERT INTO fuel_payments
-      (driver_user_id, branch_id, station_wallet_id, fuel_request_id, transaction_id, amount, fuel_type, payment_method, status, metadata)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+      (
+        driver_user_id,
+        branch_id,
+        station_wallet_id,
+        fuel_request_id,
+        transaction_id,
+        amount,
+        fuel_type,
+        payment_method,
+        status,
+        metadata
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *
       `,
       [
@@ -1065,7 +1169,7 @@ const payFuelRequest = async (req, res) => {
         fuelRequest.id,
         transaction.id,
         paymentAmount,
-        fuelRequest.fuel_type, // FIXED: must not be null
+        fuelRequest.fuel_type,
         "qr",
         "completed",
         {
@@ -1079,8 +1183,105 @@ const payFuelRequest = async (req, res) => {
 
     const fuelPayment = fuelPaymentResult.rows[0];
 
-    // Fetch receipt data
-    const receiptResult = await client.query(
+    await createNotification({
+      client,
+      userId: driverUserId,
+      title: "Fuel payment successful",
+      message: `You paid ${paymentAmount} RWF to ${fuelRequest.branch_name}.`,
+      type: "fuel_payment_successful",
+      metadata: {
+        fuel_payment_id: fuelPayment.id,
+        fuel_request_id: fuelRequest.id,
+        transaction_id: transaction.id,
+        branch_id: fuelRequest.branch_id,
+        branch_code: fuelRequest.branch_code,
+        amount: paymentAmount,
+        fuel_type: fuelRequest.fuel_type,
+        payment_method: "qr",
+      },
+    });
+
+    if (fuelRequest.owner_user_id && fuelRequest.owner_user_id !== driverUserId) {
+      await createNotification({
+        client,
+        userId: fuelRequest.owner_user_id,
+        title: "Fuel payment received",
+        message: `${fuelRequest.branch_name} received ${paymentAmount} RWF fuel payment.`,
+        type: "fuel_payment_received",
+        metadata: {
+          fuel_payment_id: fuelPayment.id,
+          fuel_request_id: fuelRequest.id,
+          transaction_id: transaction.id,
+          branch_id: fuelRequest.branch_id,
+          branch_code: fuelRequest.branch_code,
+          amount: paymentAmount,
+          fuel_type: fuelRequest.fuel_type,
+          payment_method: "qr",
+        },
+      });
+    }
+
+    await client.query("COMMIT");
+
+    await logAuditEvent({
+      userId: driverUserId,
+      action: "FUEL_PAYMENT_QR_SUCCESS",
+      req,
+      metadata: {
+        amount: paymentAmount,
+        branch_code: fuelRequest.branch_code,
+        branch_name: fuelRequest.branch_name,
+        fuel_request_id: fuelRequest.id,
+        idempotency_key,
+        transaction_id: transaction.id,
+        fuel_payment_id: fuelPayment.id,
+      },
+    });
+
+    res.json({
+      message: "Fuel payment successful",
+      transaction: {
+        id: transaction.id,
+        amount: paymentAmount,
+        type: transaction.type,
+        status: transaction.status,
+        created_at: transaction.created_at,
+      },
+      fuel_payment: {
+        id: fuelPayment.id,
+        branch_name: fuelRequest.branch_name,
+        branch_code: fuelRequest.branch_code,
+        company_name: fuelRequest.company_name,
+        location: fuelRequest.location,
+        district: fuelRequest.district,
+        amount: paymentAmount,
+        fuel_type: fuelRequest.fuel_type,
+        payment_method: "qr",
+        status: fuelPayment.status || "completed",
+        transaction_id: transaction.id,
+        created_at: fuelPayment.created_at || transaction.created_at,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    console.error("Pay fuel request error:", error);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  } finally {
+    client.release();
+  }
+};
+//
+
+
+const getMyFuelPayments = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    const result = await pool.query(
       `
       SELECT
         fuel_payments.id,
@@ -1101,88 +1302,16 @@ const payFuelRequest = async (req, res) => {
         ON fuel_payments.branch_id = gas_station_branches.id
       JOIN gas_companies
         ON gas_station_branches.company_id = gas_companies.id
-      WHERE fuel_payments.id = $1
-      `,
-      [fuelPayment.id]
-    );
-
-    const receipt = receiptResult.rows[0];
-
-    await client.query("COMMIT");
-
-    res.json({
-      message: "Fuel payment successful",
-      transaction: {
-        id: transaction.id,
-        amount: paymentAmount,
-        type: transaction.type,
-        status: transaction.status,
-        created_at: transaction.created_at,
-      },
-      fuel_payment: {
-        id: fuelPayment.id,
-        branch_name: receipt.branch_name,
-        branch_code: receipt.branch_code,
-        company_name: receipt.company_name,
-        location: receipt.location,
-        district: receipt.district,
-        amount: fuelPayment.amount,
-        fuel_type: fuelPayment.fuel_type,
-        payment_method: "qr",
-        status: fuelPayment.status,
-        transaction_id: transaction.id,
-        created_at: fuelPayment.created_at,
-      },
-    });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    console.error("Pay fuel request error:", error);
-    res.status(500).json({ message: "Server error" });
-  } finally {
-    client.release();
-  }
-};
-
-
-///fuel history for drivers
-
-const getMyFuelPayments = async (req, res) => {
-  try {
-    const userId = req.user.userId;
-
-    const result = await pool.query(
-      `
-      SELECT
-        fuel_payments.id,
-        fuel_payments.amount,
-        fuel_payments.fuel_type,
-        fuel_payments.payment_method,
-        fuel_payments.status,
-        fuel_payments.created_at,
-
-        transactions.id AS transaction_id,
-        transactions.status AS transaction_status,
-
-        gas_station_branches.branch_name,
-        gas_station_branches.branch_code,
-        gas_station_branches.location,
-        gas_station_branches.district,
-
-        gas_companies.name AS company_name
-      FROM fuel_payments
-      JOIN transactions
-        ON fuel_payments.transaction_id = transactions.id
-      JOIN gas_station_branches
-        ON fuel_payments.branch_id = gas_station_branches.id
-      JOIN gas_companies
-        ON gas_station_branches.company_id = gas_companies.id
       WHERE fuel_payments.driver_user_id = $1
       ORDER BY fuel_payments.created_at DESC
+      LIMIT 100
       `,
       [userId]
     );
 
-    res.json(result.rows);
+    res.json({
+      payments: result.rows,
+    });
   } catch (error) {
     console.error("Get my fuel payments error:", error);
 
@@ -1191,10 +1320,6 @@ const getMyFuelPayments = async (req, res) => {
     });
   }
 };
-//
-
-
-
 
 module.exports = {
   getBranchByCode,
