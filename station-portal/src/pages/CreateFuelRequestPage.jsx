@@ -47,7 +47,24 @@ function CreateFuelRequestPage() {
       });
 
       setFuelRequest(data.fuel_request);
-      setQrPayload(data.qr_payload.fuel_request_id);
+      // setQrPayload(data.qr_payload.fuel_request_id);
+
+      // this is the changed QR generation
+      const generatedRequestId =
+        data?.qr_payload?.fuel_request_id ||
+        data?.fuel_request?.id ||
+        data?.request?.id;
+
+      if (!generatedRequestId) {
+        setMessage("Fuel request created, but QR request ID was missing.");
+        return;
+
+      }
+      console.log("Generated QR payload:", generatedRequestId);
+      setQrPayload(generatedRequestId);
+      
+    
+      //changed QR generation 
 
       setMessage("Fuel request created. Show this QR to the driver.");
     } catch (error) {
