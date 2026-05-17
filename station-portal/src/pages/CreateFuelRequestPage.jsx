@@ -147,8 +147,11 @@ function CreateFuelRequestPage() {
              
 
             {qrPayload && (
-              <p>QR Payload: {qrPayload}</p>
+              <p style={{ marginTop: 10, fontWeight: "bold" }}>
+                QR Payload: {qrPayload}
+              </p>
             )}
+
 
 
             {message && (
