@@ -45,10 +45,12 @@ function CreateFuelRequestPage() {
         fuelType,
         pumpNumber,
       });
-
+      
+      console.log("Full backend response:", data);
       setFuelRequest(data.fuel_request);
       // setQrPayload(data.qr_payload.fuel_request_id);
-
+      
+      
       // this is the changed QR generation
       const generatedRequestId =
         data?.qr_payload?.fuel_request_id ||
