@@ -8,6 +8,9 @@ import EmptyState from "../components/EmptyState";
 import ErrorBox from "../components/ErrorBox";
 
 
+const createRequest = async (e) => {
+  e.preventDefault();
+  console.log("CREATE REQUEST CLICKED"); // <-- MUST SHOW
 
 function CreateFuelRequestPage() {
   const { branchCode } = useParams();
@@ -151,6 +154,9 @@ function CreateFuelRequestPage() {
                 QR Payload: {qrPayload}
               </p>
             )}
+            <button type="submit" style={styles.button} disabled={isLoading}>
+              {isLoading ? "Generating..." : "Generate QR"}
+            </button>
 
 
 
