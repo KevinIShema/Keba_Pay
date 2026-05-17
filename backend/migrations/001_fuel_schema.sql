@@ -236,8 +236,6 @@ ON fuel_payments(branch_id, created_at DESC);
 CREATE INDEX idx_fuel_payments_transaction_id
 ON fuel_payments(transaction_id);
 
-CREATE INDEX idx_fuel_payments_request_id
-ON fuel_payments(fuel_payment_request_id);
 
 CREATE INDEX idx_fuel_payments_payment_method
 ON fuel_payments(payment_method);
@@ -249,6 +247,9 @@ ON fuel_payments(fuel_type);
 -- Transaction idempotency protection
 -- Protects money-moving operations from duplicate processing
 -- =========================================================
+
+ALTER TABLE transactions
+ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_idempotency_key_unique
 ON transactions(idempotency_key)
