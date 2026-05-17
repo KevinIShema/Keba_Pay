@@ -158,14 +158,14 @@ const getFuelPaymentRequestById = async (req, res) => {
 
     // Validate UUID format for requestId
 
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    // const uuidRegex =
+    //   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-    if (!uuidRegex.test(requestId)) {
-      return res.status(400).json({
-        message: "Invalid fuel request ID",
-      });
-    }
+    // if (!uuidRegex.test(requestId)) {
+    //   return res.status(400).json({
+    //     message: "Invalid fuel request ID",
+    //   });
+    // }
 
     if (!requestId) {
       return res.status(400).json({
@@ -247,14 +247,14 @@ const cancelFuelPaymentRequest = async (req, res) => {
     const { requestId } = req.params;
     const { reason } = req.body;
 
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    // const uuidRegex =
+    //   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-    if (!uuidRegex.test(requestId)) {
-      return res.status(400).json({
-        message: "Invalid fuel request ID",
-      });
-    }
+    // if (!uuidRegex.test(requestId)) {
+    //   return res.status(400).json({
+    //     message: "Invalid fuel request ID",
+    //   });
+    // }
 
     await client.query("BEGIN");
 
