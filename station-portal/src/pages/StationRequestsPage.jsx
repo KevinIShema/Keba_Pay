@@ -73,12 +73,12 @@ function StationRequestsPage() {
         } • ${branchCode}`}
         actions={
         <>
-            <button
+            {/* <button
             style={styles.secondaryButton}
             onClick={() => navigate(`/stations/${branchCode}/dashboard`)}
             >
             Dashboard
-            </button>
+            </button> */}
 
             <button
             style={styles.button}
@@ -174,6 +174,7 @@ function StationRequestsPage() {
         )}
     </PortalLayout>
     );
+  
 }
 
 

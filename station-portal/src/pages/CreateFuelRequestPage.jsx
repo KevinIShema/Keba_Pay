@@ -81,12 +81,12 @@ function CreateFuelRequestPage() {
               My QR Requests
             </button>
 
-            <button
+            {/* <button
               style={styles.secondaryButton}
               onClick={() => navigate("/stations")}
             >
               Back to Stations
-            </button>
+            </button> */}
           </>
         }
     >

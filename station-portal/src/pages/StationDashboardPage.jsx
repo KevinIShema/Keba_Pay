@@ -67,9 +67,9 @@ function StationDashboardPage() {
         } • ${branchCode}`}
         actions={
         <>
-            <button style={styles.buttonSmall} onClick={loadDashboard}>
+            {/* <button style={styles.buttonSmall} onClick={loadDashboard}>
             Refresh
-            </button>
+            </button> */}
 
             <button
             style={styles.secondaryButton}
@@ -85,12 +85,12 @@ function StationDashboardPage() {
             QR Requests
             </button>
 
-            <button
+            {/* <button
             style={styles.secondaryButton}
             onClick={() => navigate(`/stations/${branchCode}/create-request`)}
             >
             Create QR Request
-            </button>
+            </button> */}
             <button
             style={styles.secondaryButton}
             onClick={() => navigate(`/stations/${branchCode}/staff`)}
@@ -186,6 +186,7 @@ function StationDashboardPage() {
         </div>
     </PortalLayout>
     );
+  
 }
 
 

@@ -149,9 +149,9 @@ function StationStaffPage() {
             Dashboard
           </button>
 
-          <button style={styles.button} onClick={loadStaff}>
+          {/* <button style={styles.button} onClick={loadStaff}>
             Refresh
-          </button>
+          </button> */}
         </>
       }
     >
@@ -280,6 +280,7 @@ function StationStaffPage() {
       )}
     </PortalLayout>
   );
+  
 }
 
 const styles = {

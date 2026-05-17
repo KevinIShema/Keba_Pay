@@ -6,14 +6,14 @@ import 'fuel_error_helper.dart';
 class FuelConfirmationScreen extends StatefulWidget {
   final String stationCode;
   final int amount;
-  final String? fuelType;
+  final String fuelType; 
   final Map<String, dynamic> branch;
 
   const FuelConfirmationScreen({
     super.key,
     required this.stationCode,
     required this.amount,
-    required this.fuelType,
+    required this.fuelType, 
     required this.branch,
   });
 
@@ -47,11 +47,13 @@ class _FuelConfirmationScreenState extends State<FuelConfirmationScreen> {
       isSuccess = false;
     });
 
+    // --- SEND FUEL TYPE TO BACKEND (lowercase enforced) ---
     final result = await fuelService.payFuelManual(
       branchCode: widget.stationCode,
       amount: widget.amount,
       transactionPin: pin,
-      fuelType: widget.fuelType,
+      // fuelType: selectedFuelType,  ??? why  ..does it show an error?
+      fuelType: widget.fuelType.toLowerCase()
     );
 
     setState(() {
@@ -59,8 +61,6 @@ class _FuelConfirmationScreenState extends State<FuelConfirmationScreen> {
       isSuccess = result["success"];
       message = FuelErrorHelper.friendlyMessage(result["message"]);
     });
-
-    // Your requested replacement logic
 
     if (result["success"] == true && mounted) {
       final data = result["data"];
@@ -93,7 +93,6 @@ class _FuelConfirmationScreenState extends State<FuelConfirmationScreen> {
     final companyName = widget.branch["company_name"];
     final location = widget.branch["location"];
     final district = widget.branch["district"];
-    final fuelType = widget.fuelType ?? "Not specified";
 
     return Scaffold(
       appBar: AppBar(
@@ -128,10 +127,11 @@ class _FuelConfirmationScreenState extends State<FuelConfirmationScreen> {
               ),
             ),
 
+            // --- SHOW FUEL TYPE ---
             Card(
               child: ListTile(
                 title: const Text("Fuel Type"),
-                trailing: Text(fuelType.toUpperCase()),
+                trailing: Text(widget.fuelType.toUpperCase()), // <-- UPDATED
               ),
             ),
 

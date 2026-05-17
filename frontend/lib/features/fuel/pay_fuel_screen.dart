@@ -18,7 +18,7 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
 
   final fuelService = FuelService();
 
-  String? fuelType;
+  String selectedFuelType = "petrol"; // <-- Correct fuel type state
   String? message;
   bool isLoading = false;
 
@@ -26,26 +26,22 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
     final stationCode = stationCodeController.text.trim().toUpperCase();
     final amount = int.tryParse(amountController.text.trim());
 
+    // --- VALIDATION ---
     if (stationCode.isEmpty) {
-      setState(() {
-        message = "Enter station payment code";
-      });
+      setState(() => message = "Enter station payment code");
       return;
     }
 
     if (amount == null || amount <= 0) {
-      setState(() {
-        message = "Enter a valid amount";
-      });
+      setState(() => message = "Enter a valid amount");
       return;
     }
 
     if (amount < 100) {
-      setState(() {
-        message = "Minimum fuel payment amount is 100 RWF";
-      });
+      setState(() => message = "Minimum fuel payment amount is 100 RWF");
       return;
     }
+
 
     setState(() {
       isLoading = true;
@@ -54,9 +50,7 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
 
     final result = await fuelService.getBranchByCode(stationCode);
 
-    setState(() {
-      isLoading = false;
-    });
+    setState(() => isLoading = false);
 
     if (result["success"] != true) {
       setState(() {
@@ -75,7 +69,7 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
         builder: (_) => FuelConfirmationScreen(
           stationCode: stationCode,
           amount: amount,
-          fuelType: fuelType,
+          fuelType: selectedFuelType, // <-- Pass correctly
           branch: branch,
         ),
       ),
@@ -127,7 +121,7 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
 
             const SizedBox(height: 16),
 
-            // --- QR Scanner Button Section ---
+            // --- QR Scanner Button ---
             ElevatedButton.icon(
               onPressed: () async {
                 final result = await Navigator.push(
@@ -155,11 +149,14 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
                 Expanded(child: Divider()),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: Text("OR ENTER MANUALLY",
-                      style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold)),
+                  child: Text(
+                    "OR ENTER MANUALLY",
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
                 Expanded(child: Divider()),
               ],
@@ -173,9 +170,7 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
               textCapitalization: TextCapitalization.characters,
               onChanged: (_) {
                 if (message != null) {
-                  setState(() {
-                    message = null;
-                  });
+                  setState(() => message = null);
                 }
               },
               decoration: const InputDecoration(
@@ -200,12 +195,12 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
 
             const SizedBox(height: 16),
 
+            // --- Fuel Type Dropdown ---
             DropdownButtonFormField<String>(
-              value: fuelType,
+              value: selectedFuelType,
               decoration: const InputDecoration(
-                labelText: "Fuel type (optional)",
+                labelText: "Fuel Type",
                 border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.local_gas_station),
               ),
               items: const [
                 DropdownMenuItem(
@@ -218,8 +213,10 @@ class _PayFuelScreenState extends State<PayFuelScreen> {
                 ),
               ],
               onChanged: (value) {
+                if (value == null) return;
+
                 setState(() {
-                  fuelType = value;
+                  selectedFuelType = value;
                 });
               },
             ),

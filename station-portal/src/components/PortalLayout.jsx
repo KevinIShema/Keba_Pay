@@ -82,7 +82,7 @@ function PortalLayout({ title, subtitle, children, actions }) {
           <div style={styles.actions}>
             {actions}
 
-            {canViewStationManagement() && (
+            {/* {canViewStationManagement() && (
               <button
                 style={styles.navButton}
                 onClick={() => navigate(`/stations/${branchCode}/staff`)}
@@ -98,7 +98,7 @@ function PortalLayout({ title, subtitle, children, actions }) {
               >
                 Dashboard
               </button>
-            )}
+            )} */}
 
             
           </div>
