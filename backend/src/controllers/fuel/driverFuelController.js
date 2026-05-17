@@ -461,7 +461,20 @@ const payFuelRequest = async (req, res) => {
 
   try {
     const driverUserId = req.user.userId;
-    const { requestId } = req.params;
+    const requestId =
+      req.params.requestId ||
+      req.params.id ||
+      req.params.fuelRequestId;
+
+    console.log("PAY FUEL REQUEST PARAMS:", req.params);
+    console.log("PAY FUEL REQUEST ID:", requestId);
+    console.log("PAY FUEL REQUEST ID LENGTH:", requestId?.length);
+
+    //backend debugger
+
+    console.log("PAY FUEL REQUEST PARAM:", requestId);
+    console.log("PAY FUEL REQUEST PARAM LENGTH:", requestId?.length);
+    // 
     const { transaction_pin, idempotency_key } = req.body;
 
     const uuidRegex =
