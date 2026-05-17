@@ -45,9 +45,9 @@ function CreateFuelRequestPage() {
         fuelType,
         pumpNumber,
       });
-      
+
       console.log("Full backend response:", data);
-      setFuelRequest(data.fuel_request);
+      // setFuelRequest(data.fuel_request);
       // setQrPayload(data.qr_payload.fuel_request_id);
       
       
