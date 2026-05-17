@@ -3,11 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeCanvas } from "qrcode.react";
 import PortalLayout from "../components/PortalLayout";
 import { createFuelRequest } from "../services/fuelRequestService";
-import { canViewStationManagement } from "../utils/roles";
 import EmptyState from "../components/EmptyState";
-import ErrorBox from "../components/ErrorBox";
-
-
 
 function CreateFuelRequestPage() {
   const { branchCode } = useParams();
@@ -21,6 +17,7 @@ function CreateFuelRequestPage() {
   const [qrPayload, setQrPayload] = useState(null);
 
   const [message, setMessage] = useState("");
+  const [isSuccess, setIsSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const createRequest = async (e) => {
@@ -28,13 +25,15 @@ function CreateFuelRequestPage() {
 
     const parsedAmount = Number(amount);
 
-    if (!parsedAmount || parsedAmount < 100) {
+    if (!Number.isInteger(parsedAmount) || parsedAmount < 100) {
+      setIsSuccess(false);
       setMessage("Enter a valid amount. Minimum is 100 RWF.");
       return;
     }
 
     setIsLoading(true);
     setMessage("");
+    setIsSuccess(false);
     setFuelRequest(null);
     setQrPayload(null);
 
@@ -47,29 +46,36 @@ function CreateFuelRequestPage() {
       });
 
       console.log("Full backend response:", data);
-      // setFuelRequest(data.fuel_request);
-      // setQrPayload(data.qr_payload.fuel_request_id);
-      
-      
-      // this is the changed QR generation
+
+      const createdFuelRequest =
+        data?.fuel_request || data?.request || data?.fuelRequest || null;
+
       const generatedRequestId =
         data?.qr_payload?.fuel_request_id ||
-        data?.fuel_request?.id ||
-        data?.request?.id;
+        createdFuelRequest?.id ||
+        data?.request_id ||
+        data?.id;
+
+      if (!createdFuelRequest) {
+        setIsSuccess(false);
+        setMessage("Fuel request created, but request details were missing.");
+        return;
+      }
 
       if (!generatedRequestId) {
+        setIsSuccess(false);
         setMessage("Fuel request created, but QR request ID was missing.");
         return;
-
       }
-      console.log("Generated QR payload:", generatedRequestId);
-      setQrPayload(generatedRequestId);
-      
-    
-      //changed QR generation 
 
+      console.log("Generated QR payload:", generatedRequestId);
+
+      setFuelRequest(createdFuelRequest);
+      setQrPayload(String(generatedRequestId));
+      setIsSuccess(true);
       setMessage("Fuel request created. Show this QR to the driver.");
     } catch (error) {
+      setIsSuccess(false);
       setMessage(
         error.response?.data?.message || "Failed to create fuel request."
       );
@@ -85,143 +91,126 @@ function CreateFuelRequestPage() {
     setFuelRequest(null);
     setQrPayload(null);
     setMessage("");
+    setIsSuccess(false);
   };
 
   return (
     <PortalLayout
-        title="Create Fuel Request"
-        subtitle={`Station code: ${branchCode}`}
-        actions={
-          <>
-            <button
-              style={styles.secondaryButton}
-              onClick={() => navigate(`/stations/${branchCode}/requests`)}
-            >
-              My QR Requests
-            </button>
+      title="Create Fuel Request"
+      subtitle={`Station code: ${branchCode}`}
+      actions={
+        <>
+          <button
+            style={styles.secondaryButton}
+            onClick={() => navigate(`/stations/${branchCode}/requests`)}
+          >
+            My QR Requests
+          </button>
 
-            {/* <button
-              style={styles.secondaryButton}
-              onClick={() => navigate("/stations")}
-            >
-              Back to Stations
-            </button> */}
-          </>
-        }
+          <button
+            style={styles.secondaryButton}
+            onClick={() => navigate("/stations")}
+          >
+            Back to Stations
+          </button>
+        </>
+      }
     >
-        <div style={styles.layout}>
+      <div style={styles.layout}>
         <form onSubmit={createRequest} style={styles.card}>
-            <h2>Fuel details</h2>
+          <h2>Fuel details</h2>
 
-            <label style={styles.label}>Amount (RWF)</label>
-            <input
+          <label style={styles.label}>Amount (RWF)</label>
+          <input
             style={styles.input}
             type="number"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="Example: 10000"
+            min="100"
             required
-            />
+          />
 
-            <label style={styles.label}>Fuel type</label>
-            <select
+          <label style={styles.label}>Fuel type</label>
+          <select
             style={styles.input}
             value={fuelType}
             onChange={(e) => setFuelType(e.target.value)}
-            >
+          >
             <option value="petrol">Petrol</option>
             <option value="diesel">Diesel</option>
-            </select>
+          </select>
 
-            <label style={styles.label}>Pump number</label>
-            <input
+          <label style={styles.label}>Pump number</label>
+          <input
             style={styles.input}
             value={pumpNumber}
             onChange={(e) => setPumpNumber(e.target.value)}
             placeholder="Example: PUMP-1"
-            />
+          />
 
-            <button style={styles.button} disabled={isLoading}>
-            {isLoading ? "Generating..." : "Generate QR"}
-            </button>
-             
-
-            {qrPayload && (
-              <p style={{ marginTop: 10, fontWeight: "bold" }}>
-                QR Payload: {qrPayload}
-              </p>
-            )}
-            <button type="submit" style={styles.button} disabled={isLoading}>
+          <button type="submit" style={styles.button} disabled={isLoading}>
             {isLoading ? "Generating..." : "Generate QR"}
           </button>
 
+          {message && (
+            <p style={isSuccess ? styles.success : styles.error}>{message}</p>
+          )}
 
-
-            {message && (
-            <p style={fuelRequest ? styles.success : styles.error}>{message}</p>
-            )}
+          {qrPayload && (
+            <p style={styles.qrPayloadText}>
+              QR Payload: <span>{qrPayload}</span>
+            </p>
+          )}
         </form>
 
         <div style={styles.card}>
-            <h2>QR Code</h2>
+          <h2>QR Code</h2>
 
-            {!qrPayload ? (
+          {!qrPayload || !fuelRequest ? (
             <EmptyState
               title="No QR generated yet"
               message="Enter fuel details and generate a QR for the driver to scan."
             />
-            ) : (
+          ) : (
             <div style={styles.qrBox}>
-                <QRCodeCanvas value={qrPayload} size={260} />
+              <QRCodeCanvas value={qrPayload} size={260} />
 
-                <div style={styles.requestDetails}>
+              <div style={styles.requestDetails}>
                 <p>
-                    <strong>Amount:</strong> {fuelRequest.amount} RWF
+                  <strong>Amount:</strong> {fuelRequest.amount} RWF
                 </p>
                 <p>
-                    <strong>Fuel:</strong> {fuelRequest.fuel_type?.toUpperCase()}
+                  <strong>Fuel:</strong>{" "}
+                  {fuelRequest.fuel_type?.toUpperCase() || "N/A"}
                 </p>
                 <p>
-                    <strong>Pump:</strong>{" "}
-                    {fuelRequest.pump_number || "Not specified"}
+                  <strong>Pump:</strong>{" "}
+                  {fuelRequest.pump_number || "Not specified"}
                 </p>
                 <p>
-                    <strong>Status:</strong> {fuelRequest.status}
+                  <strong>Status:</strong> {fuelRequest.status || "pending"}
                 </p>
                 <p>
-                    <strong>Expires:</strong>{" "}
-                    {new Date(fuelRequest.expires_at).toLocaleString()}
+                  <strong>Expires:</strong>{" "}
+                  {fuelRequest.expires_at
+                    ? new Date(fuelRequest.expires_at).toLocaleString()
+                    : "N/A"}
                 </p>
-                </div>
+              </div>
 
-                <button style={styles.secondaryButton} onClick={resetForm}>
+              <button style={styles.secondaryButton} onClick={resetForm}>
                 Create Another Request
-                </button>
+              </button>
             </div>
-            )}
+          )}
         </div>
-        </div>
+      </div>
     </PortalLayout>
-    );
+  );
 }
 
 const styles = {
-  page: {
-    minHeight: "100vh",
-    padding: 24,
-    background: "#f3f4f6",
-    fontFamily: "Arial, sans-serif",
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  subtle: {
-    color: "#666",
-    marginTop: 4,
-  },
   layout: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
@@ -267,15 +256,6 @@ const styles = {
     fontWeight: 700,
     cursor: "pointer",
   },
-  emptyQr: {
-    minHeight: 260,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    color: "#666",
-    border: "1px dashed #ccc",
-    borderRadius: 12,
-  },
   qrBox: {
     display: "flex",
     flexDirection: "column",
@@ -287,6 +267,12 @@ const styles = {
     background: "#f9fafb",
     padding: 14,
     borderRadius: 10,
+  },
+  qrPayloadText: {
+    marginTop: 10,
+    fontWeight: 700,
+    color: "#111827",
+    wordBreak: "break-all",
   },
   success: {
     marginTop: 16,
