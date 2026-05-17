@@ -144,6 +144,12 @@ function CreateFuelRequestPage() {
             <button style={styles.button} disabled={isLoading}>
             {isLoading ? "Generating..." : "Generate QR"}
             </button>
+             
+
+            {qrPayload && (
+              <p>QR Payload: {qrPayload}</p>
+            )}
+
 
             {message && (
             <p style={fuelRequest ? styles.success : styles.error}>{message}</p>
