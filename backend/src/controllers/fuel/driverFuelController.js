@@ -935,16 +935,16 @@ const payFuelRequest = async (req, res) => {
 
     const { transaction_pin, idempotency_key } = req.body;
 
-    // const uuidRegex =
-    //   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-    // if (!cleanRequestId || !uuidRegex.test(cleanRequestId)) {
-    //   return res.status(400).json({
-    //     message: "Invalid fuel request ID",
-    //     received_request_id: cleanRequestId,
-    //     params: req.params,
-    //   });
-    // }
+    if (!cleanRequestId || !uuidRegex.test(cleanRequestId)) {
+      return res.status(400).json({
+        message: "Invalid fuel request ID",
+        received_request_id: cleanRequestId,
+        params: req.params,
+      });
+    }
 
     if (!transaction_pin || !idempotency_key) {
       return res.status(400).json({
