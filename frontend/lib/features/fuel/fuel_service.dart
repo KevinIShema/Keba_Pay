@@ -63,7 +63,7 @@ class FuelService {
           "branch": null,
         };
       }
-
+      
       final url =
           "${ApiConstants.baseUrl}/fuel/branches/${branchCode.trim().toUpperCase()}";
 
@@ -114,6 +114,9 @@ class FuelService {
       };
     }
   }
+
+
+  
 
   Future<List<dynamic>> getMyFuelPayments() async {
     try {
@@ -187,8 +190,13 @@ class FuelService {
               ? "petrol"
               : fuelType.trim().toLowerCase();
 
+
+              
+
       final response = await http
+      
           .post(
+            
             Uri.parse("${ApiConstants.baseUrl}/fuel/pay-manual"),
             headers: {
               "Content-Type": "application/json",
@@ -244,7 +252,7 @@ class FuelService {
           "fuel_request": null,
         };
       }
-
+      
       final cleanRequestId = extractFuelRequestId(requestId);
 
       print("RAW QR REQUEST ID: $requestId");
@@ -317,6 +325,8 @@ class FuelService {
 
       print("RAW PAY QR REQUEST ID: $requestId");
       print("CLEAN PAY QR REQUEST ID: $cleanRequestId");
+      print("PAY QR URL: ${ApiConstants.baseUrl}/fuel/requests/$cleanRequestId/pay");
+
 
       if (cleanRequestId == null) {
         return {
