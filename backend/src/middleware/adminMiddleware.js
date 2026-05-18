@@ -19,9 +19,9 @@ const adminMiddleware = async (req, res, next) => {
       });
     }
 
-    if (result.rows[0].role !== "admin") {
+    if (result.rows[0].role !== "admin" && result.rows[0].role !== "owner") {
       return res.status(403).json({
-        message: "Admin access required",
+        message: "Admin or Owner access required",
       });
     }
 
