@@ -76,7 +76,58 @@ function CompanyWalletsPage() {
               />
             ) : (
               <>
-                {/* keep your existing summary grid and table here */}
+                <>
+                  {/* Summary section */}
+                  <div style={styles.section}>
+                    <h3>Summary</h3>
+                    <div style={styles.grid}>
+                      <SummaryCard title="Total Branches" value={summary?.total_branches} />
+                      <SummaryCard title="Total Wallets" value={summary?.total_wallets} />
+                      <SummaryCard title="Wallet Balance" value={summary?.total_wallet_balance + " RWF"} />
+                      <SummaryCard title="Cashback Balance" value={summary?.total_cashback_balance + " RWF"} />
+                    </div>
+                  </div>
+
+                  {/* Wallets table */}
+                  <div style={styles.section}>
+                    <h3>Branch Wallets</h3>
+
+                    {wallets.length === 0 ? (
+                      <EmptyState
+                        title="No branch wallets found"
+                        message="Branch wallets will appear here once branches are created."
+                      />
+                    ) : (
+                      <div style={styles.tableCard}>
+                        <table style={styles.table}>
+                          <thead>
+                            <tr>
+                              <th style={styles.th}>Branch</th>
+                              <th style={styles.th}>Code</th>
+                              <th style={styles.th}>Balance</th>
+                              <th style={styles.th}>Cashback</th>
+                              <th style={styles.th}>Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {wallets.map((w) => (
+                              <tr key={w.wallet_id}>
+                                <td style={styles.td}>{w.branch_name}</td>
+                                <td style={styles.td}>{w.branch_code}</td>
+                                <td style={styles.td}>{w.balance} RWF</td>
+                                <td style={styles.td}>{w.cashback_balance} RWF</td>
+                                <td style={styles.td}>
+                                  <StatusBadge active={w.wallet_active} />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </>
+
               </>
             )}
           </>
