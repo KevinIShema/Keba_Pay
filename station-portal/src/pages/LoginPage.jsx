@@ -100,6 +100,7 @@ const styles = {
   title: {
     margin: 0,
     fontSize: 26,
+    color: "#2563eb",
   },
   subtitle: {
     color: "#666",
