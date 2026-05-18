@@ -54,9 +54,7 @@ function CompanyBranchesPage() {
             Company Dashboard
             </button>
 
-            <button style={styles.button} onClick={loadBranches}>
-            Refresh
-            </button>
+           
         </>
         }
     >
@@ -69,7 +67,7 @@ function CompanyBranchesPage() {
           title="No branches found"
           message="Branches created for this company will appear here."
         />
-        
+
         ) : (
         <div style={styles.tableCard}>
             <table style={styles.table}>

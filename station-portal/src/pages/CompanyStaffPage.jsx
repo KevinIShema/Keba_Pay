@@ -60,9 +60,7 @@ function CompanyStaffPage() {
             Company Dashboard
             </button>
 
-            <button style={styles.button} onClick={loadStaff}>
-            Refresh
-            </button>
+            
         </>
         }
     >

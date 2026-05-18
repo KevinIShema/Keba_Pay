@@ -104,9 +104,7 @@ function StationRequestsPage() {
             <option value="cancelled">Cancelled</option>
         </select>
 
-        <button style={styles.secondaryButton} onClick={loadRequests}>
-            Refresh
-        </button>
+        
         </div>
 
         {isLoading ? (

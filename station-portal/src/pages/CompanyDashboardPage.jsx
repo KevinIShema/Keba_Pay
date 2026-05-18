@@ -88,9 +88,7 @@ function CompanyDashboardPage() {
             Wallets
           </button>
 
-          <button style={styles.button} onClick={loadDashboard}>
-            Refresh
-          </button>
+          
         </>
       }
     >
