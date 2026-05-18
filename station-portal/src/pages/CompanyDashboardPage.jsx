@@ -6,9 +6,6 @@ import SummaryCard from "../components/SummaryCard";
 import EmptyState from "../components/EmptyState";
 import ErrorBox from "../components/ErrorBox";
 
-
-
-
 function CompanyDashboardPage() {
   const { companyId } = useParams();
   const navigate = useNavigate();
@@ -32,7 +29,6 @@ function CompanyDashboardPage() {
       });
 
       setDashboard(data);
-      
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load company dashboard."
@@ -58,34 +54,227 @@ function CompanyDashboardPage() {
   const branchPerformance = dashboard?.branch_performance || [];
   const latestPayments = dashboard?.latest_payments || [];
 
-  // 
-  return PortalLayout()
+  return (
+    <PortalLayout
+      title="Company Dashboard"
+      subtitle={company?.name || "Fuel company overview"}
+      actions={
+        <>
+          <button
+            style={styles.secondaryButton}
+            onClick={() => navigate("/stations")}
+          >
+            My Stations
+          </button>
+
+          <button
+            style={styles.secondaryButton}
+            onClick={() => navigate(`/companies/${companyId}/branches`)}
+          >
+            Branches
+          </button>
+
+          <button
+            style={styles.secondaryButton}
+            onClick={() => navigate(`/companies/${companyId}/staff`)}
+          >
+            Staff
+          </button>
+
+          <button
+            style={styles.secondaryButton}
+            onClick={() => navigate(`/companies/${companyId}/wallets`)}
+          >
+            Wallets
+          </button>
+
+          <button style={styles.button} onClick={loadDashboard}>
+            Refresh
+          </button>
+        </>
+      }
+    >
+      {isLoading ? (
+        <EmptyState title="Loading company dashboard..." />
+      ) : message ? (
+        <ErrorBox message={message} />
+      ) : !dashboard ? (
+        <EmptyState
+          title="No dashboard data"
+          message="Company dashboard information could not be loaded."
+        />
+      ) : (
+        <>
+          <div style={styles.filterCard}>
+            <div>
+              <label style={styles.label}>Start date</label>
+              <input
+                style={styles.input}
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label style={styles.label}>End date</label>
+              <input
+                style={styles.input}
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+            </div>
+
+            <button style={styles.button} onClick={loadDashboard}>
+              Apply Filter
+            </button>
+
+            <button style={styles.secondaryButton} onClick={clearFilters}>
+              Clear
+            </button>
+          </div>
+
+          <div style={styles.grid}>
+            <SummaryCard
+              title="Period Revenue"
+              value={`${periodSummary.total_revenue || 0} RWF`}
+            />
+            <SummaryCard
+              title="Period Payments"
+              value={periodSummary.total_payments || 0}
+            />
+            <SummaryCard
+              title="Today Revenue"
+              value={`${todaySummary.total_revenue || 0} RWF`}
+            />
+            <SummaryCard
+              title="Today Payments"
+              value={todaySummary.total_payments || 0}
+            />
+          </div>
+
+          <div style={styles.section}>
+            <h2>QR Request Summary</h2>
+
+            <div style={styles.gridSmall}>
+              <SummaryCard title="Pending" value={requestSummary.pending || 0} />
+              <SummaryCard title="Paid" value={requestSummary.paid || 0} />
+              <SummaryCard title="Expired" value={requestSummary.expired || 0} />
+              <SummaryCard
+                title="Cancelled"
+                value={requestSummary.cancelled || 0}
+              />
+            </div>
+          </div>
+
+          <div style={styles.section}>
+            <div style={styles.sectionHeader}>
+              <h2>Branch Performance</h2>
+            </div>
+
+            {branchPerformance.length === 0 ? (
+              <EmptyState
+                title="No branch performance yet"
+                message="Branch sales will appear here after fuel payments are completed."
+              />
+            ) : (
+              <div style={styles.tableCard}>
+                <table style={styles.table}>
+                  <thead>
+                    <tr>
+                      <th style={styles.th}>Branch</th>
+                      <th style={styles.th}>Code</th>
+                      <th style={styles.th}>Payments</th>
+                      <th style={styles.th}>Revenue</th>
+                      <th style={styles.th}>Action</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {branchPerformance.map((branch) => (
+                      <tr key={branch.branch_id || branch.branch_code}>
+                        <td style={styles.td}>{branch.branch_name}</td>
+                        <td style={styles.td}>{branch.branch_code}</td>
+                        <td style={styles.td}>{branch.total_payments || 0}</td>
+                        <td style={styles.td}>
+                          {branch.total_revenue || 0} RWF
+                        </td>
+                        <td style={styles.td}>
+                          <button
+                            style={styles.smallButton}
+                            onClick={() =>
+                              navigate(
+                                `/stations/${branch.branch_code}/dashboard`
+                              )
+                            }
+                          >
+                            Open Station
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div style={styles.section}>
+            <div style={styles.sectionHeader}>
+              <h2>Latest Payments</h2>
+            </div>
+
+            {latestPayments.length === 0 ? (
+              <EmptyState
+                title="No fuel payments yet"
+                message="Latest company fuel payments will appear here."
+              />
+            ) : (
+              <div style={styles.tableCard}>
+                <table style={styles.table}>
+                  <thead>
+                    <tr>
+                      <th style={styles.th}>Amount</th>
+                      <th style={styles.th}>Fuel</th>
+                      <th style={styles.th}>Branch</th>
+                      <th style={styles.th}>Method</th>
+                      <th style={styles.th}>Date</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {latestPayments.map((payment) => (
+                      <tr key={payment.id}>
+                        <td style={styles.td}>{payment.amount} RWF</td>
+                        <td style={styles.td}>
+                          {payment.fuel_type?.toUpperCase() || "N/A"}
+                        </td>
+                        <td style={styles.td}>
+                          {payment.branch_name || "N/A"}
+                        </td>
+                        <td style={styles.td}>
+                          {payment.payment_method?.toUpperCase() || "N/A"}
+                        </td>
+                        <td style={styles.td}>
+                          {payment.created_at
+                            ? new Date(payment.created_at).toLocaleString()
+                            : "N/A"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </PortalLayout>
+  );
 }
 
-
 const styles = {
-  page: {
-    minHeight: "100vh",
-    padding: 24,
-    background: "#f3f4f6",
-    fontFamily: "Arial, sans-serif",
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: 16,
-    alignItems: "flex-start",
-    marginBottom: 24,
-  },
-  actions: {
-    display: "flex",
-    gap: 10,
-    flexWrap: "wrap",
-  },
-  subtle: {
-    color: "#666",
-    marginTop: 4,
-  },
   filterCard: {
     background: "#fff",
     padding: 16,
@@ -117,8 +306,6 @@ const styles = {
     gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
     gap: 16,
   },
-  
-  
   section: {
     marginTop: 28,
   },
@@ -130,7 +317,7 @@ const styles = {
     flexWrap: "wrap",
   },
   tableCard: {
-    background: "#fff",
+    background: "#580e0e",
     borderRadius: 14,
     overflowX: "auto",
     boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
@@ -175,18 +362,6 @@ const styles = {
     color: "#fff",
     cursor: "pointer",
     fontWeight: 700,
-  },
-  empty: {
-    padding: 20,
-    background: "#fff",
-    borderRadius: 12,
-    color: "#666",
-  },
-  error: {
-    padding: 20,
-    background: "#fff",
-    borderRadius: 12,
-    color: "red",
   },
 };
 
