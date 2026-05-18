@@ -276,7 +276,7 @@ function CompanyDashboardPage() {
 
 const styles = {
   filterCard: {
-    background: "#fff",
+    background: "#000000",
     padding: 16,
     borderRadius: 14,
     display: "flex",
@@ -317,7 +317,7 @@ const styles = {
     flexWrap: "wrap",
   },
   tableCard: {
-    background: "#580e0e",
+    background: "#000000",
     borderRadius: 14,
     overflowX: "auto",
     boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
@@ -330,7 +330,7 @@ const styles = {
     textAlign: "left",
     padding: 14,
     borderBottom: "1px solid #e5e7eb",
-    background: "#f9fafb",
+    background: "#000000",
   },
   td: {
     padding: 14,
@@ -341,7 +341,7 @@ const styles = {
     border: "none",
     borderRadius: 8,
     background: "#111827",
-    color: "#fff",
+    color: "#1e5aae",
     fontWeight: 700,
     cursor: "pointer",
   },
@@ -350,7 +350,7 @@ const styles = {
     border: "none",
     borderRadius: 8,
     background: "#e5e7eb",
-    color: "#111827",
+    color: "#061b49",
     fontWeight: 700,
     cursor: "pointer",
   },
@@ -359,7 +359,7 @@ const styles = {
     border: "none",
     borderRadius: 8,
     background: "#111827",
-    color: "#fff",
+    color: "#053953",
     cursor: "pointer",
     fontWeight: 700,
   },
