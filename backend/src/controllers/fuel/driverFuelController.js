@@ -933,49 +933,6 @@ const payFuelRequest = async (req, res) => {
   }
 };
 
-const getMyFuelPayments = async (req, res) => {
-  try {
-    const userId = req.user.userId;
-
-    const result = await pool.query(
-      `
-      SELECT
-        fuel_payments.id,
-        fuel_payments.amount,
-        fuel_payments.fuel_type,
-        fuel_payments.payment_method,
-        fuel_payments.status,
-        fuel_payments.created_at,
-        fuel_payments.transaction_id,
-
-        gas_companies.name AS company_name,
-        gas_station_branches.branch_name,
-        gas_station_branches.branch_code,
-        gas_station_branches.location,
-        gas_station_branches.district
-      FROM fuel_payments
-      JOIN gas_station_branches
-        ON fuel_payments.branch_id = gas_station_branches.id
-      JOIN gas_companies
-        ON gas_station_branches.company_id = gas_companies.id
-      WHERE fuel_payments.driver_user_id = $1
-      ORDER BY fuel_payments.created_at DESC
-      LIMIT 100
-      `,
-      [userId]
-    );
-
-    res.json({
-      payments: result.rows,
-    });
-  } catch (error) {
-    console.error("Get my fuel payments error:", error);
-
-    res.status(500).json({
-      message: "Server error",
-    });
-  }
-};
 
 module.exports = {
   getBranchByCode,
