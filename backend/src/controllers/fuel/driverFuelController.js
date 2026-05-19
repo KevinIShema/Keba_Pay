@@ -36,50 +36,47 @@ const createUniqueTransactionReference = async (client) => {
 // getbranch by code function 
 
 
-const getBranchByCode = async (req, res) => {
+const getMyFuelPayments = async (req, res) => {
   try {
-    const { branchCode } = req.params;
-
-    if (!branchCode) {
-      return res.status(400).json({
-        message: "Branch code is required",
-      });
-    }
+    const userId = req.user.userId;
 
     const result = await pool.query(
       `
       SELECT
-        gas_station_branches.id AS branch_id,
+        fuel_payments.id,
+        fuel_payments.amount,
+        fuel_payments.fuel_type,
+        fuel_payments.payment_method,
+        fuel_payments.status,
+        fuel_payments.created_at,
+        fuel_payments.transaction_id,
+
+        transactions.reference AS transaction_reference,
+
+        gas_companies.name AS company_name,
         gas_station_branches.branch_name,
         gas_station_branches.branch_code,
         gas_station_branches.location,
-        gas_station_branches.district,
-        gas_station_branches.is_active,
-        gas_station_branches.wallet_id,
-        gas_companies.id AS company_id,
-        gas_companies.name AS company_name
-      FROM gas_station_branches
+        gas_station_branches.district
+      FROM fuel_payments
+      JOIN transactions
+        ON fuel_payments.transaction_id = transactions.id
+      JOIN gas_station_branches
+        ON fuel_payments.branch_id = gas_station_branches.id
       JOIN gas_companies
         ON gas_station_branches.company_id = gas_companies.id
-      WHERE UPPER(TRIM(gas_station_branches.branch_code)) = $1
-        AND gas_station_branches.is_active = TRUE
-        AND gas_companies.is_active = TRUE
+      WHERE fuel_payments.driver_user_id = $1
+      ORDER BY fuel_payments.created_at DESC
+      LIMIT 100
       `,
-      [branchCode.toUpperCase()]
+      [userId]
     );
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        message: "Gas station branch not found",
-      });
-    }
-
     res.json({
-      message: "Gas station branch found",
-      branch: result.rows[0],
+      payments: result.rows,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Get my fuel payments error:", error);
 
     res.status(500).json({
       message: "Server error",
@@ -308,6 +305,8 @@ const payFuelManual = async (req, res) => {
       [paymentAmount, stationWallet.id]
     );
 
+    const transactionReference = await createUniqueTransactionReference(client);
+
     const transactionMetadata = {
       branch_id: branch.branch_id,
       branch_code: branch.branch_code,
@@ -316,8 +315,7 @@ const payFuelManual = async (req, res) => {
       fuel_type: normalizedFuelType,
       payment_method: "manual",
     };
-    
-    const transactionReference = await createUniqueTransactionReference(client);
+
     const txnResult = await client.query(
       `
       INSERT INTO transactions
@@ -346,42 +344,40 @@ const payFuelManual = async (req, res) => {
         transactionMetadata,
       ]
     );
-    
-  
+
     const transaction = txnResult.rows[0];
 
     const fuelPaymentResult = await client.query(
       `
-      INSERT INTO transactions
+      INSERT INTO fuel_payments
       (
-        wallet_id,
-        related_wallet_id,
+        driver_user_id,
+        branch_id,
+        station_wallet_id,
+        transaction_id,
         amount,
-        type,
+        fuel_type,
+        payment_method,
         status,
-        reference,
-        idempotency_key,
-        metadata,
-        processed_at
+        metadata
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *
       `,
       [
-        driverWallet.id,
+        driverUserId,
+        branch.branch_id,
         stationWallet.id,
+        transaction.id,
         paymentAmount,
-        "fuel_payment",
+        normalizedFuelType,
+        "manual",
         "completed",
-        transactionReference,
-        idempotency_key,
         {
-          branch_id: branch.branch_id,
           branch_code: branch.branch_code,
           branch_name: branch.branch_name,
           company_name: branch.company_name,
-          fuel_type: normalizedFuelType,
-          payment_method: "manual",
+          transaction_reference: transaction.reference,
         },
       ]
     );
@@ -397,6 +393,7 @@ const payFuelManual = async (req, res) => {
       metadata: {
         fuel_payment_id: fuelPayment.id,
         transaction_id: transaction.id,
+        transaction_reference: transaction.reference,
         branch_id: branch.branch_id,
         branch_code: branch.branch_code,
         amount: paymentAmount,
@@ -424,6 +421,7 @@ const payFuelManual = async (req, res) => {
         metadata: {
           fuel_payment_id: fuelPayment.id,
           transaction_id: transaction.id,
+          transaction_reference: transaction.reference,
           branch_id: branch.branch_id,
           branch_code: branch.branch_code,
           amount: paymentAmount,
@@ -445,6 +443,7 @@ const payFuelManual = async (req, res) => {
         branch_name: branch.branch_name,
         idempotency_key,
         transaction_id: transaction.id,
+        transaction_reference: transaction.reference,
         fuel_payment_id: fuelPayment.id,
       },
     });
@@ -733,6 +732,8 @@ const payFuelRequest = async (req, res) => {
       [paymentAmount, stationWallet.id]
     );
 
+    const transactionReference = await createUniqueTransactionReference(client);
+
     const txnResult = await client.query(
       `
       INSERT INTO transactions
@@ -742,11 +743,12 @@ const payFuelRequest = async (req, res) => {
         amount,
         type,
         status,
+        reference,
         idempotency_key,
         metadata,
         processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
       RETURNING *
       `,
       [
@@ -755,6 +757,7 @@ const payFuelRequest = async (req, res) => {
         paymentAmount,
         "fuel_payment",
         "completed",
+        transactionReference,
         idempotency_key,
         {
           branch_id: fuelRequest.branch_id,
@@ -817,6 +820,7 @@ const payFuelRequest = async (req, res) => {
           branch_name: fuelRequest.branch_name,
           company_name: fuelRequest.company_name,
           pump_number: fuelRequest.pump_number,
+          transaction_reference: transaction.reference,
         },
       ]
     );
@@ -833,6 +837,7 @@ const payFuelRequest = async (req, res) => {
         fuel_payment_id: fuelPayment.id,
         fuel_request_id: fuelRequest.id,
         transaction_id: transaction.id,
+        transaction_reference: transaction.reference,
         branch_id: fuelRequest.branch_id,
         branch_code: fuelRequest.branch_code,
         amount: paymentAmount,
@@ -861,6 +866,7 @@ const payFuelRequest = async (req, res) => {
           fuel_payment_id: fuelPayment.id,
           fuel_request_id: fuelRequest.id,
           transaction_id: transaction.id,
+          transaction_reference: transaction.reference,
           branch_id: fuelRequest.branch_id,
           branch_code: fuelRequest.branch_code,
           amount: paymentAmount,
@@ -883,6 +889,7 @@ const payFuelRequest = async (req, res) => {
         fuel_request_id: fuelRequest.id,
         idempotency_key,
         transaction_id: transaction.id,
+        transaction_reference: transaction.reference,
         fuel_payment_id: fuelPayment.id,
       },
     });
@@ -925,7 +932,6 @@ const payFuelRequest = async (req, res) => {
     client.release();
   }
 };
-
 
 const getMyFuelPayments = async (req, res) => {
   try {
