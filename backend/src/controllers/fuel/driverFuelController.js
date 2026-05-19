@@ -8,8 +8,6 @@ const generateTransactionReference = require("../../utils/generateTransactionRef
 
 
 
-
-
 //Transaction reference helper 
 const createUniqueTransactionReference = async (client) => {
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -33,7 +31,63 @@ const createUniqueTransactionReference = async (client) => {
   throw new Error("Failed to generate unique transaction reference");
 };
 
-// getbranch by code function 
+// getbranch by code function
+
+const getBranchByCode = async (req, res) => {
+  try {
+    const { branchCode } = req.params;
+
+    if (!branchCode) {
+      return res.status(400).json({
+        message: "Branch code is required",
+      });
+    }
+
+    const normalizedBranchCode = branchCode.trim().toUpperCase();
+
+    const result = await pool.query(
+      `
+      SELECT
+        gas_station_branches.id AS branch_id,
+        gas_station_branches.branch_name,
+        gas_station_branches.branch_code,
+        gas_station_branches.location,
+        gas_station_branches.district,
+        gas_station_branches.is_active,
+        gas_station_branches.wallet_id AS station_wallet_id,
+
+        gas_companies.id AS company_id,
+        gas_companies.name AS company_name,
+        gas_companies.owner_user_id
+      FROM gas_station_branches
+      JOIN gas_companies
+        ON gas_station_branches.company_id = gas_companies.id
+      WHERE UPPER(TRIM(gas_station_branches.branch_code)) = $1
+        AND gas_station_branches.is_active = TRUE
+        AND gas_companies.is_active = TRUE
+      LIMIT 1
+      `,
+      [normalizedBranchCode]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Gas station branch not found",
+      });
+    }
+
+    return res.json({
+      message: "Gas station branch found",
+      branch: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Get branch by code error:", error);
+
+    return res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
 
 
 const getMyFuelPayments = async (req, res) => {
