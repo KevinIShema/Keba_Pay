@@ -2,7 +2,36 @@ const bcrypt = require("bcrypt");
 const pool = require("../../config/db");
 const { createNotification } = require("../../services/notificationService");
 const logAuditEvent = require("../../utils/auditLogger");
+const generateTransactionReference = require("../../utils/generateTransactionReference");
 
+
+
+
+
+
+
+//Transaction reference helper 
+const createUniqueTransactionReference = async (client) => {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const reference = generateTransactionReference();
+
+    const existingReference = await client.query(
+      `
+      SELECT id
+      FROM transactions
+      WHERE reference = $1
+      LIMIT 1
+      `,
+      [reference]
+    );
+
+    if (existingReference.rows.length === 0) {
+      return reference;
+    }
+  }
+
+  throw new Error("Failed to generate unique transaction reference");
+};
 
 // getbranch by code function 
 
@@ -287,7 +316,8 @@ const payFuelManual = async (req, res) => {
       fuel_type: normalizedFuelType,
       payment_method: "manual",
     };
-
+    
+    const transactionReference = await createUniqueTransactionReference(client);
     const txnResult = await client.query(
       `
       INSERT INTO transactions
@@ -297,11 +327,12 @@ const payFuelManual = async (req, res) => {
         amount,
         type,
         status,
+        reference,
         idempotency_key,
         metadata,
         processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
       RETURNING *
       `,
       [
@@ -310,43 +341,47 @@ const payFuelManual = async (req, res) => {
         paymentAmount,
         "fuel_payment",
         "completed",
+        transactionReference,
         idempotency_key,
         transactionMetadata,
       ]
     );
-
+    
+  
     const transaction = txnResult.rows[0];
 
     const fuelPaymentResult = await client.query(
       `
-      INSERT INTO fuel_payments
+      INSERT INTO transactions
       (
-        driver_user_id,
-        branch_id,
-        station_wallet_id,
-        transaction_id,
+        wallet_id,
+        related_wallet_id,
         amount,
-        fuel_type,
-        payment_method,
+        type,
         status,
-        metadata
+        reference,
+        idempotency_key,
+        metadata,
+        processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
       RETURNING *
       `,
       [
-        driverUserId,
-        branch.branch_id,
+        driverWallet.id,
         stationWallet.id,
-        transaction.id,
         paymentAmount,
-        normalizedFuelType,
-        "manual",
+        "fuel_payment",
         "completed",
+        transactionReference,
+        idempotency_key,
         {
+          branch_id: branch.branch_id,
           branch_code: branch.branch_code,
           branch_name: branch.branch_name,
           company_name: branch.company_name,
+          fuel_type: normalizedFuelType,
+          payment_method: "manual",
         },
       ]
     );
@@ -418,6 +453,7 @@ const payFuelManual = async (req, res) => {
       message: "Fuel payment successful",
       transaction: {
         id: transaction.id,
+        reference: transaction.reference,
         amount: paymentAmount,
         type: transaction.type,
         status: transaction.status,
@@ -435,6 +471,7 @@ const payFuelManual = async (req, res) => {
         payment_method: "manual",
         status: fuelPayment.status || "completed",
         transaction_id: transaction.id,
+        transaction_reference: transaction.reference,
         created_at: fuelPayment.created_at || transaction.created_at,
       },
     });
@@ -854,6 +891,7 @@ const payFuelRequest = async (req, res) => {
       message: "Fuel payment successful",
       transaction: {
         id: transaction.id,
+        reference: transaction.reference,
         amount: paymentAmount,
         type: transaction.type,
         status: transaction.status,
@@ -871,6 +909,7 @@ const payFuelRequest = async (req, res) => {
         payment_method: "qr",
         status: fuelPayment.status || "completed",
         transaction_id: transaction.id,
+        transaction_reference: transaction.reference,
         created_at: fuelPayment.created_at || transaction.created_at,
       },
     });

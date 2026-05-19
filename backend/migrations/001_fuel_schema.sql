@@ -247,6 +247,12 @@ ON fuel_payments(fuel_type);
 -- Transaction idempotency protection
 -- Protects money-moving operations from duplicate processing
 -- =========================================================
+ALTER TABLE transactions
+ADD COLUMN IF NOT EXISTS reference VARCHAR(30);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_reference_unique
+ON transactions(reference)
+WHERE reference IS NOT NULL;
 
 ALTER TABLE transactions
 ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
