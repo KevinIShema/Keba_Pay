@@ -24,7 +24,12 @@ class FuelReceiptContent extends StatelessWidget {
     final fuelType = payment["fuel_type"] ?? "N/A";
     final paymentMethod = payment["payment_method"] ?? "N/A";
     final status = payment["status"] ?? "N/A";
-    final transactionId = payment["transaction_id"] ?? "N/A";
+
+    final transactionReference =
+        payment["transaction_reference"] ??
+        payment["reference"] ??
+        "N/A";
+
     final createdAt = payment["created_at"] ?? payment["paid_at"] ?? "N/A";
 
     return SingleChildScrollView(
@@ -93,7 +98,7 @@ class FuelReceiptContent extends StatelessWidget {
               const Divider(height: 32),
 
               _sectionTitle("Reference"),
-              _receiptRow("Transaction ID", transactionId.toString()),
+              _receiptRow("Receipt No.", transactionReference.toString()),
 
               const SizedBox(height: 18),
 
