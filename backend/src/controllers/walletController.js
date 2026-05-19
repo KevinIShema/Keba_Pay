@@ -117,8 +117,6 @@ const sendMoney = async (req, res) => {
 
 
 
-
-
     // Idempotency check - ensure the same transfer isn't processed multiple times if the client retries due to network issues or timeouts
     const existingTxn = await client.query(
       `
@@ -400,22 +398,33 @@ const getTransactionHistory = async (req, res) => {
       `
       SELECT
         id,
+        reference,
+        wallet_id,
         related_wallet_id,
         amount,
         type,
         status,
         metadata,
-        created_at
+        created_at,
+        processed_at,
+
+        CASE
+          WHEN wallet_id = $1 THEN 'debit'
+          WHEN related_wallet_id = $1 THEN 'credit'
+          ELSE 'unknown'
+        END AS direction
       FROM transactions
       WHERE wallet_id = $1
+         OR related_wallet_id = $1
       ORDER BY created_at DESC
+      LIMIT 100
       `,
       [walletId]
     );
 
     res.json(transactions.rows);
   } catch (error) {
-    console.error(error);
+    console.error("Get transaction history error:", error);
 
     res.status(500).json({
       message: "Server error",

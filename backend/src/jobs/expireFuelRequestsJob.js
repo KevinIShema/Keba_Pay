@@ -3,8 +3,10 @@ const pool = require("../config/db");
 
 const startExpireFuelRequestsJob = () => {
   cron.schedule("*/5 * * * *", async () => {
+    const client = await pool.connect();
+
     try {
-      const result = await pool.query(
+      const result = await client.query(
         `
         UPDATE fuel_payment_requests
         SET status = 'expired',
@@ -23,12 +25,14 @@ const startExpireFuelRequestsJob = () => {
       );
 
       if (result.rows.length > 0) {
-        console.log(
-          `Expired ${result.rows.length} pending fuel request(s)`
-        );
+        console.log(`Expired ${result.rows.length} pending fuel request(s)`);
       }
+
     } catch (error) {
       console.error("Expire fuel requests job error:", error);
+
+    } finally {
+      client.release(); 
     }
   });
 };
