@@ -1,0 +1,128 @@
+@media (max-width: 640px) {
+  .portal-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .portal-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .layout-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hide-on-mobile {
+    display: none;
+  }
+}
+
+
+/* KEBA LOGIN PAGE FINAL FIX */
+.keba-login-page {
+  min-height: 100vh;
+  width: 100%;
+  background: #f3f4f6;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px;
+}
+
+.keba-login-card {
+  width: 100%;
+  max-width: 430px;
+  background: #ffffff;
+  padding: 32px 28px;
+  border-radius: 18px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+
+.keba-login-title {
+  margin: 0;
+  text-align: center;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+  color: #111827;
+}
+
+.keba-login-subtitle {
+  margin: 10px 0 26px;
+  text-align: center;
+  color: #6b7280;
+  font-size: 15px;
+}
+
+.keba-login-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.keba-login-input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111827;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+
+.keba-login-input::placeholder {
+  color: #9ca3af;
+}
+
+.keba-login-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.keba-login-button {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keba-login-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.keba-login-error {
+  margin: 16px 0 0;
+  text-align: center;
+  color: #dc2626;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .keba-login-page {
+    padding: 16px;
+  }
+
+  .keba-login-card {
+    padding: 26px 20px;
+  }
+
+  .keba-login-title {
+    font-size: 24px;
+  }
+}

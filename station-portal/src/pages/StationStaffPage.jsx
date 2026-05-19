@@ -5,9 +5,6 @@ import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
 import ErrorBox from "../components/ErrorBox";
 
-
-
-
 import {
   assignStationStaff,
   deactivateStationStaff,
@@ -143,24 +140,22 @@ function StationStaffPage() {
       actions={
         <>
           <button
-            style={styles.secondaryButton}
+            className="btn btn-secondary"
             onClick={() => navigate(`/stations/${branchCode}/dashboard`)}
           >
             Dashboard
           </button>
-
-          
         </>
       }
     >
-      <form onSubmit={handleAssignStaff} style={styles.formCard}>
+      <form onSubmit={handleAssignStaff} className="card form-card">
         <h2>Assign Staff by Email</h2>
 
-        <div style={styles.formGrid}>
+        <div className="form-grid">
           <div>
-            <label style={styles.label}>Staff Email</label>
+            <label className="form-label">Staff Email</label>
             <input
-              style={styles.input}
+              className="form-input"
               type="email"
               placeholder="attendant@example.com"
               value={email}
@@ -169,9 +164,9 @@ function StationStaffPage() {
           </div>
 
           <div>
-            <label style={styles.label}>Role</label>
+            <label className="form-label">Role</label>
             <select
-              style={styles.input}
+              className="form-input"
               value={role}
               onChange={(e) => setRole(e.target.value)}
             >
@@ -180,12 +175,12 @@ function StationStaffPage() {
             </select>
           </div>
 
-          <button style={styles.button} disabled={isSubmitting}>
+          <button className="btn btn-primary" disabled={isSubmitting}>
             {isSubmitting ? "Assigning..." : "Assign Staff"}
           </button>
         </div>
 
-        {message && <p style={styles.message}>{message}</p>}
+        {message && <p className="form-message">{message}</p>}
       </form>
 
       {message && message.toLowerCase().includes("failed") && (
@@ -200,40 +195,38 @@ function StationStaffPage() {
           message="Assigned attendants and branch managers will appear here."
         />
       ) : (
-        <div style={styles.tableCard}>
-          <table style={styles.table}>
+        <div className="table-card">
+          <table className="data-table">
             <thead>
               <tr>
-                <th style={styles.th}>Name</th>
-                <th style={styles.th}>Email</th>
-                <th style={styles.th}>Phone</th>
-                <th style={styles.th}>Role</th>
-                <th style={styles.th}>Status</th>
-                <th style={styles.th}>Assigned At</th>
-                <th style={styles.th}>Actions</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Assigned At</th>
+                <th>Actions</th>
               </tr>
             </thead>
 
             <tbody>
               {staff.map((person) => (
                 <tr key={person.id}>
-                  <td style={styles.td}>{person.full_name}</td>
-                  <td style={styles.td}>{person.email}</td>
-                  <td style={styles.td}>{person.phone_number || "N/A"}</td>
-                  <td style={styles.td}>
+                  <td>{person.full_name}</td>
+                  <td>{person.email}</td>
+                  <td>{person.phone_number || "N/A"}</td>
+                  <td>
                     <StatusBadge status={person.role} />
                   </td>
-                  <td style={styles.td}>
+                  <td>
                     <StatusBadge active={person.is_active} />
                   </td>
-                  <td style={styles.td}>
-                    {new Date(person.created_at).toLocaleString()}
-                  </td>
-                  <td style={styles.td}>
-                    <div style={styles.rowActions}>
+                  <td>{new Date(person.created_at).toLocaleString()}</td>
+                  <td>
+                    <div className="row-actions">
                       {person.role === "attendant" ? (
                         <button
-                          style={styles.smallSecondaryButton}
+                          className="btn btn-secondary btn-sm"
                           onClick={() =>
                             handleRoleChange(person.id, "branch_manager")
                           }
@@ -243,7 +236,7 @@ function StationStaffPage() {
                         </button>
                       ) : (
                         <button
-                          style={styles.smallSecondaryButton}
+                          className="btn btn-secondary btn-sm"
                           onClick={() =>
                             handleRoleChange(person.id, "attendant")
                           }
@@ -255,14 +248,14 @@ function StationStaffPage() {
 
                       {person.is_active ? (
                         <button
-                          style={styles.dangerButton}
+                          className="btn btn-danger btn-sm"
                           onClick={() => handleDeactivate(person.id)}
                         >
                           Deactivate
                         </button>
                       ) : (
                         <button
-                          style={styles.smallButton}
+                          className="btn btn-primary btn-sm"
                           onClick={() => handleReactivate(person.id)}
                         >
                           Reactivate
@@ -278,116 +271,6 @@ function StationStaffPage() {
       )}
     </PortalLayout>
   );
-  
 }
-
-const styles = {
-  formCard: {
-    background: "#fff",
-    padding: 20,
-    borderRadius: 14,
-    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-    marginBottom: 24,
-  },
-  formGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: 14,
-    alignItems: "end",
-  },
-  label: {
-    display: "block",
-    marginBottom: 6,
-    fontWeight: 700,
-  },
-  input: {
-    width: "100%",
-    padding: 12,
-    borderRadius: 8,
-    border: "1px solid #ddd",
-    boxSizing: "border-box",
-  },
-  tableCard: {
-    background: "#fff",
-    borderRadius: 14,
-    overflowX: "auto",
-    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-  },
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-  },
-  th: {
-    textAlign: "left",
-    padding: 14,
-    borderBottom: "1px solid #e5e7eb",
-    background: "#f9fafb",
-  },
-  td: {
-    padding: 14,
-    borderBottom: "1px solid #f1f1f1",
-  },
-  button: {
-    padding: "12px 14px",
-    border: "none",
-    borderRadius: 8,
-    background: "#111827",
-    color: "#fff",
-    fontWeight: 700,
-    cursor: "pointer",
-  },
-  secondaryButton: {
-    padding: "11px 14px",
-    border: "none",
-    borderRadius: 8,
-    background: "#e5e7eb",
-    color: "#111827",
-    fontWeight: 700,
-    cursor: "pointer",
-  },
-  smallButton: {
-    padding: "8px 10px",
-    border: "none",
-    borderRadius: 8,
-    background: "#111827",
-    color: "#fff",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  smallSecondaryButton: {
-    padding: "8px 10px",
-    border: "none",
-    borderRadius: 8,
-    background: "#e5e7eb",
-    color: "#111827",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  dangerButton: {
-    padding: "8px 10px",
-    border: "none",
-    borderRadius: 8,
-    background: "#dc2626",
-    color: "#fff",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  rowActions: {
-    display: "flex",
-    gap: 8,
-    flexWrap: "wrap",
-  },
-  empty: {
-    padding: 20,
-    background: "#fff",
-    borderRadius: 12,
-    color: "#666",
-  },
-  message: {
-    marginTop: 14,
-    fontWeight: 700,
-    color: "#111827",
-  },
-};
 
 export default StationStaffPage;

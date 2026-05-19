@@ -23,36 +23,24 @@ function PortalLayout({ title, subtitle, children, actions }) {
     localStorage.removeItem("station_access_role");
     navigate("/");
   };
-  
 
-  ///
-  const canViewStationManagement = () => {
-    return (
-      displayRole === "branch_manager" ||
-      displayRole === "gas_company_owner" ||
-      displayRole === "admin"
-    );
-  };
-
-
-  //
   return (
-    <div style={styles.page}>
-      <div style={styles.topBar}>
-        <div style={styles.brandBlock}>
+    <div className="portal-page">
+      <div className="portal-topbar">
+        <div className="portal-brand">
           <strong>{appConfig.appName}</strong>
         </div>
 
         {user && (
-          <div style={styles.profileBlock}>
-            <div style={styles.avatar}>{profileInitial}</div>
+          <div className="portal-profile">
+            <div className="portal-avatar">{profileInitial}</div>
 
-            <div>
-              <div style={styles.profileName}>
+            <div className="portal-profile-text">
+              <div className="portal-profile-name">
                 {user.full_name || "Station User"}
               </div>
 
-              <div style={styles.profileEmail}>
+              <div className="portal-profile-email">
                 {user.email || "No email"}
               </div>
             </div>
@@ -61,147 +49,32 @@ function PortalLayout({ title, subtitle, children, actions }) {
           </div>
         )}
 
-        <div style={styles.navActions}>
-          <button style={styles.navButton} onClick={() => navigate("/stations")}>
+        <div className="portal-nav-actions">
+          <button
+            className="portal-nav-button"
+            onClick={() => navigate("/stations")}
+          >
             My Stations
           </button>
 
-          <button style={styles.logoutButton} onClick={logout}>
+          <button className="portal-logout-button" onClick={logout}>
             Logout
           </button>
         </div>
       </div>
 
-      <div style={styles.header}>
-        <div>
-          <h1 style={styles.title}>{title}</h1>
-          {subtitle && <p style={styles.subtitle}>{subtitle}</p>}
+      <header className="portal-header">
+        <div className="portal-title-area">
+          <h1 className="portal-title">{title}</h1>
+          {subtitle && <p className="portal-subtitle">{subtitle}</p>}
         </div>
 
-        {actions && (
-          <div style={styles.actions}>
-            {actions}
+        {actions && <div className="portal-actions">{actions}</div>}
+      </header>
 
-            {/* {canViewStationManagement() && (
-              <button
-                style={styles.navButton}
-                onClick={() => navigate(`/stations/${branchCode}/staff`)}
-              >
-                Staff
-              </button>
-            )}
-
-            {canViewStationManagement() && (
-              <button
-                style={styles.secondaryButton}
-                onClick={() => navigate(`/stations/${branchCode}/dashboard`)}
-              >
-                Dashboard
-              </button>
-            )} */}
-
-            
-          </div>
-        )}
-
-      </div>
-
-      {children}
+      <main className="portal-content">{children}</main>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    padding: 24,
-    background: "#f3f4f6",
-    fontFamily: "Arial, sans-serif",
-  },
-  topBar: {
-    background: "#111827",
-    color: "#fff",
-    padding: "14px 18px",
-    borderRadius: 14,
-    marginBottom: 24,
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 16,
-    flexWrap: "wrap",
-  },
-  brandBlock: {
-    display: "flex",
-    alignItems: "center",
-  },
-  profileBlock: {
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    background: "#1f2937",
-    padding: "8px 10px",
-    borderRadius: 12,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: "50%",
-    background: "#fbbf24",
-    color: "#111827",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontWeight: 800,
-  },
-  profileName: {
-    fontWeight: 700,
-    fontSize: 14,
-  },
-  profileEmail: {
-    color: "#d1d5db",
-    fontSize: 12,
-  },
-  navActions: {
-    display: "flex",
-    gap: 10,
-  },
-  navButton: {
-    padding: "9px 12px",
-    border: "none",
-    borderRadius: 8,
-    background: "#374151",
-    color: "#fff",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  logoutButton: {
-    padding: "9px 12px",
-    border: "none",
-    borderRadius: 8,
-    background: "#dc2626",
-    color: "#fff",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: 16,
-    alignItems: "flex-start",
-    marginBottom: 24,
-  },
-  title: {
-    margin: 0,
-  },
-  subtitle: {
-    color: "#666",
-    marginTop: 6,
-  },
-  actions: {
-    display: "flex",
-    gap: 10,
-    flexWrap: "wrap",
-  },
-};
 
 export default PortalLayout;

@@ -99,7 +99,7 @@ function CreateFuelRequestPage() {
       actions={
         <>
           <button
-            style={styles.secondaryButton}
+            className="btn btn-secondary"
             onClick={() => navigate(`/stations/${branchCode}/requests`)}
           >
             My QR Requests
@@ -107,13 +107,13 @@ function CreateFuelRequestPage() {
         </>
       }
     >
-      <div style={styles.layout}>
-        <form onSubmit={createRequest} style={styles.card}>
-          <h2 style={styles.sectionTitle}>Fuel details</h2>
+      <div className="layout-grid">
+        <form onSubmit={createRequest} className="card">
+          <h2 className="section-title">Fuel details</h2>
 
-          <label style={styles.label}>Amount (RWF)</label>
+          <label className="form-label">Amount (RWF)</label>
           <input
-            style={styles.input}
+            className="form-input"
             type="number"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
@@ -123,9 +123,9 @@ function CreateFuelRequestPage() {
             disabled={isLoading}
           />
 
-          <label style={styles.label}>Fuel type</label>
+          <label className="form-label">Fuel type</label>
           <select
-            style={styles.input}
+            className="form-input"
             value={fuelType}
             onChange={(e) => setFuelType(e.target.value)}
             disabled={isLoading}
@@ -134,26 +134,32 @@ function CreateFuelRequestPage() {
             <option value="diesel">Diesel</option>
           </select>
 
-          <label style={styles.label}>Pump number</label>
+          <label className="form-label">Pump number</label>
           <input
-            style={styles.input}
+            className="form-input"
             value={pumpNumber}
             onChange={(e) => setPumpNumber(e.target.value)}
             placeholder="Example: PUMP-1"
             disabled={isLoading}
           />
 
-          <button type="submit" style={styles.button} disabled={isLoading}>
+          <button
+            type="submit"
+            className="btn btn-primary btn-full"
+            disabled={isLoading}
+          >
             {isLoading ? "Generating..." : "Generate QR"}
           </button>
 
           {message && (
-            <p style={isSuccess ? styles.success : styles.error}>{message}</p>
+            <p className={isSuccess ? "message-success" : "message-error"}>
+              {message}
+            </p>
           )}
         </form>
 
-        <div style={styles.card}>
-          <h2 style={styles.sectionTitle}>QR Code</h2>
+        <div className="card">
+          <h2 className="section-title">QR Code</h2>
 
           {!qrPayload || !fuelRequest ? (
             <EmptyState
@@ -161,10 +167,10 @@ function CreateFuelRequestPage() {
               message="Enter fuel details and generate a QR for the driver to scan."
             />
           ) : (
-            <div style={styles.qrBox}>
+            <div className="qr-box">
               <QRCodeCanvas value={qrPayload} size={260} />
 
-              <div style={styles.requestDetails}>
+              <div className="request-details">
                 <p>
                   <strong>Amount:</strong> {fuelRequest.amount} RWF
                 </p>
@@ -192,7 +198,7 @@ function CreateFuelRequestPage() {
                 </p>
               </div>
 
-              <button style={styles.secondaryButton} onClick={resetForm}>
+              <button className="btn btn-secondary" onClick={resetForm}>
                 Create Another Request
               </button>
             </div>
@@ -202,79 +208,5 @@ function CreateFuelRequestPage() {
     </PortalLayout>
   );
 }
-
-const styles = {
-  layout: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-    gap: 20,
-  },
-  card: {
-    background: "#fff",
-    padding: 22,
-    borderRadius: 14,
-    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-  },
-  sectionTitle: {
-    marginTop: 0,
-    marginBottom: 18,
-  },
-  label: {
-    display: "block",
-    marginBottom: 6,
-    fontWeight: 700,
-  },
-  input: {
-    width: "100%",
-    padding: 12,
-    marginBottom: 16,
-    border: "1px solid #ddd",
-    borderRadius: 8,
-    fontSize: 15,
-    boxSizing: "border-box",
-  },
-  button: {
-    width: "100%",
-    padding: 13,
-    border: "none",
-    borderRadius: 8,
-    background: "#111827",
-    color: "#fff",
-    fontWeight: 700,
-    cursor: "pointer",
-    fontSize: 15,
-  },
-  secondaryButton: {
-    padding: "11px 14px",
-    border: "none",
-    borderRadius: 8,
-    background: "#e5e7eb",
-    color: "#111827",
-    fontWeight: 700,
-    cursor: "pointer",
-  },
-  qrBox: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: 16,
-  },
-  requestDetails: {
-    width: "100%",
-    background: "#f9fafb",
-    padding: 14,
-    borderRadius: 10,
-  },
-  success: {
-    marginTop: 16,
-    color: "green",
-    fontWeight: 700,
-  },
-  error: {
-    marginTop: 16,
-    color: "red",
-    fontWeight: 700,
-  },
-};
 
 export default CreateFuelRequestPage;

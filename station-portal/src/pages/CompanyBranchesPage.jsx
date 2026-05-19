@@ -6,9 +6,6 @@ import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
 import ErrorBox from "../components/ErrorBox";
 
-
-
-
 function CompanyBranchesPage() {
   const { companyId } = useParams();
   const navigate = useNavigate();
@@ -27,7 +24,6 @@ function CompanyBranchesPage() {
 
       setCompany(data.company);
       setBranches(data.branches || []);
-
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to load company branches."
@@ -43,203 +39,94 @@ function CompanyBranchesPage() {
 
   return (
     <PortalLayout
-        title="Company Branches"
-        subtitle={company?.name || "Loading company..."}
-        actions={
+      title="Company Branches"
+      subtitle={company?.name || "Loading company..."}
+      actions={
         <>
-            <button
-            style={styles.secondaryButton}
+          <button
+            className="btn btn-secondary"
             onClick={() => navigate(`/companies/${companyId}/dashboard`)}
-            >
+          >
             Company Dashboard
-            </button>
-
-           
+          </button>
         </>
-        }
+      }
     >
-        {isLoading ? (
+      {isLoading ? (
         <EmptyState title="Loading requests..." />
-        ) : message ? (
+      ) : message ? (
         <ErrorBox message={message} />
-        ) : branches.length === 0 ? (
+      ) : branches.length === 0 ? (
         <EmptyState
           title="No branches found"
           message="Branches created for this company will appear here."
         />
-
-        ) : (
-        <div style={styles.tableCard}>
-            <table style={styles.table}>
+      ) : (
+        <div className="table-card">
+          <table className="data-table">
             <thead>
-                <tr>
-                <th style={styles.th}>Branch</th>
-                <th style={styles.th}>Code</th>
-                <th style={styles.th}>Location</th>
-                <th style={styles.th}>Wallet Balance</th>
-                <th style={styles.th}>Status</th>
-                <th style={styles.th}>Actions</th>
-                </tr>
+              <tr>
+                <th>Branch</th>
+                <th>Code</th>
+                <th>Location</th>
+                <th>Wallet Balance</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
             </thead>
 
             <tbody>
-                {branches.map((branch) => (
+              {branches.map((branch) => (
                 <tr key={branch.id}>
-                    <td style={styles.td}>{branch.branch_name}</td>
-                    <td style={styles.td}>{branch.branch_code}</td>
-                    <td style={styles.td}>
+                  <td>{branch.branch_name}</td>
+                  <td>{branch.branch_code}</td>
+                  <td>
                     {branch.location || "N/A"}, {branch.district || "N/A"}
-                    </td>
-                    <td style={styles.td}>
+                  </td>
+                  <td>
                     {branch.balance || 0} {branch.currency || "RWF"}
-                    </td>
-                    <td style={styles.td}>
+                  </td>
+                  <td>
                     <StatusBadge active={branch.is_active} />
-                    </td>
-                    <td style={styles.td}>
-                    <div style={styles.rowActions}>
-                        <button
-                        style={styles.smallButton}
+                  </td>
+                  <td>
+                    <div className="row-actions">
+                      <button
+                        className="btn btn-primary btn-sm"
                         onClick={() =>
-                            navigate(`/stations/${branch.branch_code}/dashboard`)
+                          navigate(`/stations/${branch.branch_code}/dashboard`)
                         }
-                        >
+                      >
                         Dashboard
-                        </button>
+                      </button>
 
-                        <button
-                        style={styles.smallSecondaryButton}
+                      <button
+                        className="btn btn-secondary btn-sm"
                         onClick={() =>
-                            navigate(`/stations/${branch.branch_code}/sales`)
+                          navigate(`/stations/${branch.branch_code}/sales`)
                         }
-                        >
+                      >
                         Sales
-                        </button>
+                      </button>
 
-                        <button
-                        style={styles.smallSecondaryButton}
+                      <button
+                        className="btn btn-secondary btn-sm"
                         onClick={() =>
-                            navigate(`/stations/${branch.branch_code}/requests`)
+                          navigate(`/stations/${branch.branch_code}/requests`)
                         }
-                        >
+                      >
                         Requests
-                        </button>
+                      </button>
                     </div>
-                    </td>
+                  </td>
                 </tr>
-                ))}
+              ))}
             </tbody>
-            </table>
+          </table>
         </div>
-        )}
+      )}
     </PortalLayout>
-    );
+  );
 }
-
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    padding: 24,
-    background: "#f3f4f6",
-    fontFamily: "Arial, sans-serif",
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    gap: 16,
-    alignItems: "flex-start",
-    marginBottom: 24,
-  },
-  actions: {
-    display: "flex",
-    gap: 10,
-    flexWrap: "wrap",
-  },
-  subtle: {
-    color: "#666",
-    marginTop: 4,
-  },
-  tableCard: {
-    background: "#fff",
-    borderRadius: 14,
-    overflowX: "auto",
-    boxShadow: "0 6px 18px rgba(0,0,0,0.06)",
-  },
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-  },
-  th: {
-    textAlign: "left",
-    padding: 14,
-    borderBottom: "1px solid #e5e7eb",
-    background: "#f9fafb",
-  },
-  td: {
-    padding: 14,
-    borderBottom: "1px solid #f1f1f1",
-  },
-  button: {
-    padding: "11px 14px",
-    border: "none",
-    borderRadius: 8,
-    background: "#111827",
-    color: "#fff",
-    fontWeight: 700,
-    cursor: "pointer",
-  },
-  secondaryButton: {
-    padding: "11px 14px",
-    border: "none",
-    borderRadius: 8,
-    background: "#e5e7eb",
-    color: "#111827",
-    fontWeight: 700,
-    cursor: "pointer",
-  },
-  smallButton: {
-    padding: "8px 10px",
-    border: "none",
-    borderRadius: 8,
-    background: "#111827",
-    color: "#fff",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  smallSecondaryButton: {
-    padding: "8px 10px",
-    border: "none",
-    borderRadius: 8,
-    background: "#e5e7eb",
-    color: "#111827",
-    cursor: "pointer",
-    fontWeight: 700,
-  },
-  rowActions: {
-    display: "flex",
-    gap: 8,
-    flexWrap: "wrap",
-  },
-  badge: {
-    color: "#fff",
-    borderRadius: 999,
-    padding: "5px 10px",
-    fontSize: 12,
-    fontWeight: 700,
-  },
-  empty: {
-    padding: 20,
-    background: "#fff",
-    borderRadius: 12,
-    color: "#666",
-  },
-  error: {
-    padding: 20,
-    background: "#fff",
-    borderRadius: 12,
-    color: "red",
-  },
-};
 
 export default CompanyBranchesPage;
