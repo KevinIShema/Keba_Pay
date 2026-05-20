@@ -66,8 +66,12 @@ class TransferReceiptScreen extends StatelessWidget {
 
             Card(
               child: ListTile(
-                title: const Text("Transaction ID"),
-                subtitle: Text(transaction["id"]),
+                title: const Text("Receipt No."),
+                subtitle: Text(
+                  transaction["reference"]?.toString() ??
+                      transaction["transaction_reference"]?.toString() ??
+                      "N/A",
+                ),
               ),
             ),
 

@@ -3,6 +3,7 @@ const logAuditEvent = require("../utils/auditLogger");
 const { applyCashback } = require("../services/cashbackService");
 const { createNotification } = require("../services/notificationService");
 const bcrypt = require("bcrypt");
+const createUniqueTransactionReference = require("../utils/createUniqueTransactionReference");
 
 const getWalletBalance = async (req, res) => {
   try {
@@ -45,7 +46,14 @@ const sendMoney = async (req, res) => {
   try {
     const senderUserId = req.user.userId;
 
-    const { receiver_phone, amount, idempotency_key, transaction_pin } = req.body;
+    const {
+      receiver_phone,
+      amount,
+      idempotency_key,
+      transaction_pin,
+    } = req.body;
+
+    const transferAmount = Number(amount);
 
     if (!receiver_phone || !amount || !idempotency_key || !transaction_pin) {
       return res.status(400).json({
@@ -53,7 +61,7 @@ const sendMoney = async (req, res) => {
       });
     }
 
-    if (amount <= 0) {
+    if (!Number.isFinite(transferAmount) || transferAmount <= 0) {
       return res.status(400).json({
         message: "Invalid amount",
       });
@@ -62,24 +70,19 @@ const sendMoney = async (req, res) => {
     const MIN_TRANSFER_AMOUNT = 100;
     const MAX_TRANSFER_AMOUNT = 1000000;
 
-    if (amount < MIN_TRANSFER_AMOUNT) {
+    if (transferAmount < MIN_TRANSFER_AMOUNT) {
       return res.status(400).json({
         message: `Minimum transfer amount is ${MIN_TRANSFER_AMOUNT} RWF`,
       });
     }
 
-    if (amount > MAX_TRANSFER_AMOUNT) {
+    if (transferAmount > MAX_TRANSFER_AMOUNT) {
       return res.status(400).json({
         message: `Maximum transfer amount is ${MAX_TRANSFER_AMOUNT} RWF`,
       });
     }
 
     await client.query("BEGIN");
-
-
-    // Check if sender has set a transaction PIN
-
-
 
     const pinResult = await client.query(
       `
@@ -113,11 +116,6 @@ const sendMoney = async (req, res) => {
       });
     }
 
-
-
-
-
-    // Idempotency check - ensure the same transfer isn't processed multiple times if the client retries due to network issues or timeouts
     const existingTxn = await client.query(
       `
       SELECT *
@@ -142,8 +140,10 @@ const sendMoney = async (req, res) => {
       SELECT wallets.*
       FROM wallets
       JOIN users
-      ON wallets.user_id = users.id
+        ON wallets.user_id = users.id
       WHERE users.id = $1
+        AND wallets.currency = 'RWF'
+      FOR UPDATE
       `,
       [senderUserId]
     );
@@ -160,7 +160,7 @@ const sendMoney = async (req, res) => {
 
     const receiverResult = await client.query(
       `
-      SELECT 
+      SELECT
         users.id,
         users.full_name,
         users.phone_number,
@@ -168,9 +168,11 @@ const sendMoney = async (req, res) => {
         wallets.id AS wallet_id
       FROM users
       JOIN wallets
-      ON users.id = wallets.user_id
+        ON users.id = wallets.user_id
       WHERE users.phone_number = $1
         AND users.is_active = TRUE
+        AND wallets.currency = 'RWF'
+      LIMIT 1
       `,
       [receiver_phone]
     );
@@ -193,7 +195,7 @@ const sendMoney = async (req, res) => {
       });
     }
 
-    if (Number(senderWallet.balance) < Number(amount)) {
+    if (Number(senderWallet.balance) < transferAmount) {
       await client.query("ROLLBACK");
 
       return res.status(400).json({
@@ -208,7 +210,7 @@ const sendMoney = async (req, res) => {
           updated_at = now()
       WHERE id = $2
       `,
-      [amount, senderWallet.id]
+      [transferAmount, senderWallet.id]
     );
 
     await client.query(
@@ -218,8 +220,10 @@ const sendMoney = async (req, res) => {
           updated_at = now()
       WHERE id = $2
       `,
-      [amount, receiver.wallet_id]
+      [transferAmount, receiver.wallet_id]
     );
+
+    const transactionReference = await createUniqueTransactionReference(client);
 
     const senderTxnResult = await client.query(
       `
@@ -230,18 +234,21 @@ const sendMoney = async (req, res) => {
         amount,
         type,
         status,
+        reference,
         idempotency_key,
-        metadata
+        metadata,
+        processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
       RETURNING *
       `,
       [
         senderWallet.id,
         receiver.wallet_id,
-        amount,
+        transferAmount,
         "transfer",
         "completed",
+        transactionReference,
         idempotency_key,
         {
           receiver_user_id: receiver.id,
@@ -262,19 +269,23 @@ const sendMoney = async (req, res) => {
         amount,
         type,
         status,
-        metadata
+        reference,
+        metadata,
+        processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
       `,
       [
         receiver.wallet_id,
         senderWallet.id,
-        amount,
+        transferAmount,
         "deposit",
         "completed",
+        transactionReference,
         {
           sender_user_id: senderUserId,
           sender_wallet_id: senderWallet.id,
+          sender_transaction_id: senderTransaction.id,
         },
       ]
     );
@@ -285,20 +296,21 @@ const sendMoney = async (req, res) => {
       walletId: senderWallet.id,
       transactionId: senderTransaction.id,
       transactionType: "transfer",
-      amount,
+      amount: transferAmount,
     });
 
     await createNotification({
       client,
       userId: senderUserId,
       title: "Money sent",
-      message: `You sent ${amount} RWF successfully.`,
+      message: `You sent ${transferAmount} RWF successfully.`,
       type: "money_sent",
       metadata: {
-        amount,
+        amount: transferAmount,
         receiver_phone,
         receiver_name: receiver.full_name,
         transaction_id: senderTransaction.id,
+        transaction_reference: senderTransaction.reference,
       },
     });
 
@@ -306,12 +318,13 @@ const sendMoney = async (req, res) => {
       client,
       userId: receiver.id,
       title: "Money received",
-      message: `You received ${amount} RWF.`,
+      message: `You received ${transferAmount} RWF.`,
       type: "money_received",
       metadata: {
-        amount,
+        amount: transferAmount,
         sender_wallet_id: senderWallet.id,
         transaction_id: senderTransaction.id,
+        transaction_reference: senderTransaction.reference,
       },
     });
 
@@ -326,6 +339,7 @@ const sendMoney = async (req, res) => {
           cashback_id: cashback.id,
           amount: cashback.amount,
           transaction_id: senderTransaction.id,
+          transaction_reference: senderTransaction.reference,
         },
       });
     }
@@ -339,9 +353,10 @@ const sendMoney = async (req, res) => {
       metadata: {
         receiver_phone,
         receiver_name: receiver.full_name,
-        amount,
+        amount: transferAmount,
         idempotency_key,
         transaction_id: senderTransaction.id,
+        transaction_reference: senderTransaction.reference,
       },
     });
 
@@ -349,7 +364,8 @@ const sendMoney = async (req, res) => {
       message: "Transfer successful",
       transaction: {
         id: senderTransaction.id,
-        amount,
+        reference: senderTransaction.reference,
+        amount: transferAmount,
         receiver_phone: receiver.phone_number,
         receiver_name: receiver.full_name,
         receiver_user_id: receiver.id,
@@ -363,7 +379,7 @@ const sendMoney = async (req, res) => {
   } catch (error) {
     await client.query("ROLLBACK");
 
-    console.error(error);
+    console.error("Send money error:", error);
 
     res.status(500).json({
       message: "Server error",

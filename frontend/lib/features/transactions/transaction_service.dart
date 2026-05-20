@@ -5,19 +5,33 @@ import '../../core/secure_storage.dart';
 
 class TransactionService {
   Future<List<dynamic>> getTransactions() async {
-    final token = await SecureStorage.getToken();
+    try {
+      final token = await SecureStorage.getToken();
 
-    final response = await http.get(
-      Uri.parse("${ApiConstants.baseUrl}/wallet/transactions"),
-      headers: {
-        "Authorization": "Bearer $token",
-      },
-    );
+      if (token == null) {
+        return [];
+      }
 
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+      final response = await http.get(
+        Uri.parse("${ApiConstants.baseUrl}/wallet/transactions"),
+        headers: {
+          "Authorization": "Bearer $token",
+        },
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode != 200) {
+        return [];
+      }
+
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is List) {
+        return decoded;
+      }
+
+      return [];
+    } catch (_) {
+      return [];
     }
-
-    return [];
   }
 }
