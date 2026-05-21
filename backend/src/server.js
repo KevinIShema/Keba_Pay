@@ -19,7 +19,7 @@ const serviceRoutes = require("./routes/serviceRoutes");
 const fuelRoutes = require("./routes/fuelRoutes");
 const startExpireFuelRequestsJob = require("./jobs/expireFuelRequestsJob");
 
-
+app.set("trust proxy", 1);
 const app = express();
 
 app.use(helmet());

@@ -56,15 +56,11 @@ const sendMoney = async (req, res) => {
     const transferAmount = Number(amount);
 
     if (!receiver_phone || !amount || !idempotency_key || !transaction_pin) {
-      return res.status(400).json({
-        message: "Missing required fields",
-      });
+      return res.status(400).json({ message: "Missing required fields" });
     }
 
     if (!Number.isFinite(transferAmount) || transferAmount <= 0) {
-      return res.status(400).json({
-        message: "Invalid amount",
-      });
+      return res.status(400).json({ message: "Invalid amount" });
     }
 
     const MIN_TRANSFER_AMOUNT = 100;
@@ -84,6 +80,7 @@ const sendMoney = async (req, res) => {
 
     await client.query("BEGIN");
 
+    // Validate PIN
     const pinResult = await client.query(
       `
       SELECT transaction_pin_hash, transaction_pin_set
@@ -97,10 +94,7 @@ const sendMoney = async (req, res) => {
 
     if (!pinUser || !pinUser.transaction_pin_set) {
       await client.query("ROLLBACK");
-
-      return res.status(400).json({
-        message: "Transaction PIN not set",
-      });
+      return res.status(400).json({ message: "Transaction PIN not set" });
     }
 
     const validPin = await bcrypt.compare(
@@ -110,12 +104,10 @@ const sendMoney = async (req, res) => {
 
     if (!validPin) {
       await client.query("ROLLBACK");
-
-      return res.status(401).json({
-        message: "Invalid transaction PIN",
-      });
+      return res.status(401).json({ message: "Invalid transaction PIN" });
     }
 
+    // Idempotency check
     const existingTxn = await client.query(
       `
       SELECT *
@@ -128,19 +120,18 @@ const sendMoney = async (req, res) => {
 
     if (existingTxn.rows.length > 0) {
       await client.query("ROLLBACK");
-
       return res.status(200).json({
         message: "Duplicate request ignored",
         transaction: existingTxn.rows[0],
       });
     }
 
+    // Lock sender wallet
     const senderWalletResult = await client.query(
       `
       SELECT wallets.*
       FROM wallets
-      JOIN users
-        ON wallets.user_id = users.id
+      JOIN users ON wallets.user_id = users.id
       WHERE users.id = $1
         AND wallets.currency = 'RWF'
       FOR UPDATE
@@ -150,14 +141,12 @@ const sendMoney = async (req, res) => {
 
     if (senderWalletResult.rows.length === 0) {
       await client.query("ROLLBACK");
-
-      return res.status(404).json({
-        message: "Sender wallet not found",
-      });
+      return res.status(404).json({ message: "Sender wallet not found" });
     }
 
     const senderWallet = senderWalletResult.rows[0];
 
+    // Get receiver
     const receiverResult = await client.query(
       `
       SELECT
@@ -167,8 +156,7 @@ const sendMoney = async (req, res) => {
         users.kyc_status,
         wallets.id AS wallet_id
       FROM users
-      JOIN wallets
-        ON users.id = wallets.user_id
+      JOIN wallets ON users.id = wallets.user_id
       WHERE users.phone_number = $1
         AND users.is_active = TRUE
         AND wallets.currency = 'RWF'
@@ -179,30 +167,22 @@ const sendMoney = async (req, res) => {
 
     if (receiverResult.rows.length === 0) {
       await client.query("ROLLBACK");
-
-      return res.status(404).json({
-        message: "Receiver not found",
-      });
+      return res.status(404).json({ message: "Receiver not found" });
     }
 
     const receiver = receiverResult.rows[0];
 
     if (receiver.id === senderUserId) {
       await client.query("ROLLBACK");
-
-      return res.status(400).json({
-        message: "Cannot send money to yourself",
-      });
+      return res.status(400).json({ message: "Cannot send money to yourself" });
     }
 
     if (Number(senderWallet.balance) < transferAmount) {
       await client.query("ROLLBACK");
-
-      return res.status(400).json({
-        message: "Insufficient balance",
-      });
+      return res.status(400).json({ message: "Insufficient balance" });
     }
 
+    // Deduct sender
     await client.query(
       `
       UPDATE wallets
@@ -213,6 +193,7 @@ const sendMoney = async (req, res) => {
       [transferAmount, senderWallet.id]
     );
 
+    // Add receiver
     await client.query(
       `
       UPDATE wallets
@@ -223,8 +204,11 @@ const sendMoney = async (req, res) => {
       [transferAmount, receiver.wallet_id]
     );
 
+    // Generate reference
     const transactionReference = await createUniqueTransactionReference(client);
+    console.log("SEND MONEY REFERENCE:", transactionReference);
 
+    // Sender transaction
     const senderTxnResult = await client.query(
       `
       INSERT INTO transactions
@@ -257,13 +241,10 @@ const sendMoney = async (req, res) => {
         },
       ]
     );
-    // temporary
-
-    // const transactionReference = await createUniqueTransactionReference(client);
-    console.log("SEND MONEY REFERENCE:", transactionReference);
 
     const senderTransaction = senderTxnResult.rows[0];
 
+    // Receiver transaction — FIXED
     await client.query(
       `
       INSERT INTO transactions
@@ -278,7 +259,7 @@ const sendMoney = async (req, res) => {
         metadata,
         processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
       `,
       [
         receiver.wallet_id,
@@ -287,6 +268,7 @@ const sendMoney = async (req, res) => {
         "deposit",
         "completed",
         transactionReference,
+        idempotency_key, // <-- THIS WAS MISSING
         {
           sender_user_id: senderUserId,
           sender_wallet_id: senderWallet.id,
@@ -295,6 +277,7 @@ const sendMoney = async (req, res) => {
       ]
     );
 
+    // Cashback
     const cashback = await applyCashback({
       client,
       userId: senderUserId,
@@ -304,6 +287,7 @@ const sendMoney = async (req, res) => {
       amount: transferAmount,
     });
 
+    // Notifications
     await createNotification({
       client,
       userId: senderUserId,
@@ -383,16 +367,13 @@ const sendMoney = async (req, res) => {
     });
   } catch (error) {
     await client.query("ROLLBACK");
-
     console.error("Send money error:", error);
-
-    res.status(500).json({
-      message: "Server error",
-    });
+    res.status(500).json({ message: "Server error" });
   } finally {
     client.release();
   }
 };
+
 
 const getTransactionHistory = async (req, res) => {
   try {
