@@ -257,6 +257,10 @@ const sendMoney = async (req, res) => {
         },
       ]
     );
+    // temporary
+
+    // const transactionReference = await createUniqueTransactionReference(client);
+    console.log("SEND MONEY REFERENCE:", transactionReference);
 
     const senderTransaction = senderTxnResult.rows[0];
 
@@ -273,7 +277,7 @@ const sendMoney = async (req, res) => {
         metadata,
         processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7,$8, now())
       `,
       [
         receiver.wallet_id,
