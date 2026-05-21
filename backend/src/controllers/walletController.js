@@ -278,7 +278,7 @@ const sendMoney = async (req, res) => {
         metadata,
         processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7,$8, now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
       `,
       [
         receiver.wallet_id,
