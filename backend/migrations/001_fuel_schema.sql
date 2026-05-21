@@ -250,7 +250,7 @@ ON fuel_payments(fuel_type);
 ALTER TABLE transactions
 ADD COLUMN IF NOT EXISTS reference VARCHAR(30);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_reference_unique
+CREATE INDEX IF NOT EXISTS idx_transactions_reference
 ON transactions(reference)
 WHERE reference IS NOT NULL;
 
