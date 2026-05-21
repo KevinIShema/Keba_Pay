@@ -244,7 +244,7 @@ const sendMoney = async (req, res) => {
 
     const senderTransaction = senderTxnResult.rows[0];
 
-    // Receiver transaction — FIXED
+    // Receiver transaction 
     await client.query(
       `
       INSERT INTO transactions
@@ -255,11 +255,10 @@ const sendMoney = async (req, res) => {
         type,
         status,
         reference,
-        idempotency_key,
         metadata,
         processed_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, now())
       `,
       [
         receiver.wallet_id,
@@ -268,11 +267,11 @@ const sendMoney = async (req, res) => {
         "deposit",
         "completed",
         transactionReference,
-        idempotency_key, // <-- THIS WAS MISSING
         {
           sender_user_id: senderUserId,
           sender_wallet_id: senderWallet.id,
           sender_transaction_id: senderTransaction.id,
+          transaction_reference: transactionReference,
         },
       ]
     );
