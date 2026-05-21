@@ -274,6 +274,7 @@ const sendMoney = async (req, res) => {
         type,
         status,
         reference,
+        idempotency_key,
         metadata,
         processed_at
       )
