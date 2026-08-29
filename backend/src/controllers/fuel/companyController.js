@@ -1,3 +1,4 @@
+const bcrypt = require("bcrypt");
 const pool = require("../../config/db");
 const logAuditEvent = require("../../utils/auditLogger");
 
@@ -104,6 +105,208 @@ const createGasCompany = async (req, res) => {
 
 
 
+// public self-serve signup: creates the owner's user account, wallet, and
+// their gas company in one transaction. Company starts as 'pending' and
+// inactive until an admin approves it via updateCompanyStatus below.
+// The new owner gets role='user' (NOT 'owner') so they only ever get
+// access to their own company via gas_companies.owner_user_id, never the
+// platform-wide admin rights that adminMiddleware grants role='owner'.
+const signupGasCompany = async (req, res) => {
+  const client = await pool.connect();
+
+  try {
+    const { company_name, registration_number, full_name, phone_number, email, password } = req.body;
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await client.query(
+      "SELECT id FROM users WHERE phone_number = $1 OR LOWER(email) = $2",
+      [phone_number, normalizedEmail]
+    );
+
+    if (existingUser.rows.length > 0) {
+      return res.status(400).json({
+        message: "An account with this email or phone number already exists",
+      });
+    }
+
+    const existingCompany = await client.query(
+      `
+      SELECT id
+      FROM gas_companies
+      WHERE LOWER(name) = LOWER($1)
+      LIMIT 1
+      `,
+      [company_name.trim()]
+    );
+
+    if (existingCompany.rows.length > 0) {
+      return res.status(400).json({
+        message: "Gas company already exists",
+      });
+    }
+
+    const saltRounds = 10;
+    const password_hash = await bcrypt.hash(password, saltRounds);
+
+    await client.query("BEGIN");
+
+    const newUser = await client.query(
+      `
+      INSERT INTO users
+      (full_name, phone_number, email, password_hash)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id, full_name, phone_number, email
+      `,
+      [full_name, phone_number, normalizedEmail, password_hash]
+    );
+
+    const owner = newUser.rows[0];
+
+    await client.query(
+      `
+      INSERT INTO wallets
+      (user_id, currency, balance, cashback_balance)
+      VALUES ($1, 'RWF', 0, 0)
+      ON CONFLICT (user_id, currency) DO NOTHING
+      `,
+      [owner.id]
+    );
+
+    const companyResult = await client.query(
+      `
+      INSERT INTO gas_companies (
+        name,
+        registration_number,
+        owner_user_id,
+        status,
+        is_active
+      )
+      VALUES ($1, $2, $3, 'pending', FALSE)
+      RETURNING *
+      `,
+      [company_name.trim(), registration_number || null, owner.id]
+    );
+
+    await client.query("COMMIT");
+
+    const company = companyResult.rows[0];
+
+    await logAuditEvent({
+      userId: owner.id,
+      action: "GAS_COMPANY_SIGNUP",
+      req,
+      metadata: {
+        company_id: company.id,
+        company_name: company.name,
+        owner_user_id: owner.id,
+        owner_email: owner.email,
+      },
+    });
+
+    res.status(201).json({
+      message: "Application received. We'll notify you once it's reviewed.",
+      company: {
+        ...company,
+        owner_name: owner.full_name,
+        owner_email: owner.email,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    console.error("Gas company signup error:", error);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  } finally {
+    client.release();
+  }
+};
+
+// admin-only: approve/suspend/reject a gas company. Suspending or
+// rejecting cascades is_active=false to all its branches too, since that
+// should stop payments at every station under it; approving reactivates
+// the company itself (branches stay as an admin separately set them).
+const updateCompanyStatus = async (req, res) => {
+  const client = await pool.connect();
+
+  try {
+    const { companyId } = req.params;
+    const { status, rejection_reason } = req.body;
+
+    await client.query("BEGIN");
+
+    const companyResult = await client.query(
+      "SELECT id, name, status FROM gas_companies WHERE id = $1",
+      [companyId]
+    );
+
+    if (companyResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(404).json({
+        message: "Gas company not found",
+      });
+    }
+
+    const isActive = status === "approved";
+
+    const updateResult = await client.query(
+      `
+      UPDATE gas_companies
+      SET status = $1::VARCHAR(20),
+          is_active = $2,
+          approved_at = CASE WHEN $1::VARCHAR(20) = 'approved' THEN now() ELSE approved_at END,
+          approved_by = CASE WHEN $1::VARCHAR(20) = 'approved' THEN $3 ELSE approved_by END,
+          rejection_reason = CASE WHEN $1::VARCHAR(20) = 'rejected' THEN $4 ELSE rejection_reason END,
+          updated_at = now()
+      WHERE id = $5
+      RETURNING *
+      `,
+      [status, isActive, req.user.userId, rejection_reason || null, companyId]
+    );
+
+    if (status !== "approved") {
+      await client.query(
+        "UPDATE gas_station_branches SET is_active = FALSE WHERE company_id = $1",
+        [companyId]
+      );
+    }
+
+    await client.query("COMMIT");
+
+    const company = updateResult.rows[0];
+
+    await logAuditEvent({
+      userId: req.user.userId,
+      action: "GAS_COMPANY_STATUS_CHANGED",
+      req,
+      metadata: {
+        company_id: company.id,
+        company_name: company.name,
+        new_status: status,
+      },
+    });
+
+    res.json({
+      message: "Company status updated",
+      company,
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    console.error("Update company status error:", error);
+
+    res.status(500).json({
+      message: "Server error",
+    });
+  } finally {
+    client.release();
+  }
+};
+
 const getGasCompanies = async (req, res) => {
   try {
     const result = await pool.query(
@@ -113,6 +316,9 @@ const getGasCompanies = async (req, res) => {
         gas_companies.name,
         gas_companies.registration_number,
         gas_companies.is_active,
+        gas_companies.status,
+        gas_companies.approved_at,
+        gas_companies.rejection_reason,
         gas_companies.created_at,
 
         users.id AS owner_user_id,
@@ -773,6 +979,8 @@ const getGasCompanyWallets = async (req, res) => {
 
 module.exports = {
   createGasCompany,
+  signupGasCompany,
+  updateCompanyStatus,
   getGasCompanies,
   createGasStationBranch,
   getCompanyBranches,

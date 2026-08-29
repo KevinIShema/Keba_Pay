@@ -1,0 +1,251 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f3f4f6;
+  font-family: Arial, sans-serif;
+  color: #111827;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.portal-page {
+  min-height: 100vh;
+  background: #f3f4f6;
+  padding: clamp(14px, 3vw, 28px);
+}
+
+.portal-topbar {
+  background: #111827;
+  color: #ffffff;
+  padding: 14px 18px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.portal-brand {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.portal-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1f2937;
+  padding: 8px 10px;
+  border-radius: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.portal-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  background: #fbbf24;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+
+.portal-profile-text {
+  min-width: 0;
+}
+
+.portal-profile-name {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.portal-profile-email {
+  color: #d1d5db;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+.portal-nav-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.portal-nav-button,
+.portal-logout-button {
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.portal-nav-button {
+  background: #374151;
+}
+
+.portal-logout-button {
+  background: #dc2626;
+}
+
+.portal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.portal-title-area {
+  min-width: 220px;
+  flex: 1 1 260px;
+}
+
+.portal-title {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.15;
+}
+
+.portal-subtitle {
+  color: #666;
+  margin: 6px 0 0;
+  font-size: clamp(13px, 2.5vw, 15px);
+  word-break: break-word;
+}
+
+.portal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  flex: 1 1 260px;
+}
+
+.portal-content {
+  width: 100%;
+}
+
+/* Make existing page action buttons behave better on mobile */
+.portal-actions button {
+  white-space: nowrap;
+}
+
+/* Phone and small tablet */
+@media (max-width: 640px) {
+  .portal-page {
+    padding: 12px;
+  }
+
+  .portal-topbar {
+    align-items: stretch;
+  }
+
+  .portal-brand,
+  .portal-profile,
+  .portal-nav-actions {
+    width: 100%;
+  }
+
+  .portal-profile {
+    justify-content: flex-start;
+  }
+
+  .portal-profile-name,
+  .portal-profile-email {
+    max-width: 210px;
+  }
+
+  .portal-nav-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .portal-nav-button,
+  .portal-logout-button {
+    width: 100%;
+  }
+
+  .portal-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .portal-actions button {
+    flex: 1 1 auto;
+  }
+
+  .auth-page {
+    min-height: 100vh;
+    background: #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    padding: 32px 28px;
+    border-radius: 16px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
+  }
+
+  .auth-title {
+    margin: 0;
+    font-size: 26px;
+    color: #2563eb;
+    text-align: center;
+  }
+
+  .auth-subtitle {
+    color: #6b7280;
+    margin: 8px 0 24px;
+    text-align: center;
+    font-size: 15px;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .message-error {
+    margin-top: 16px;
+    color: #dc2626;
+    font-weight: 700;
+  }
+
+  .message-success {
+    margin-top: 16px;
+    color: #059669;
+    font-weight: 700;
+  }
+}

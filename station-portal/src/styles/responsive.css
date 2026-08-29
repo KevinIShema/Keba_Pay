@@ -113,6 +113,35 @@
   font-weight: 700;
 }
 
+.keba-login-field-error {
+  margin: -12px 0 16px;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.keba-login-switch {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.keba-login-switch a {
+  color: #2563eb;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.keba-login-card-center {
+  text-align: center;
+}
+
+.keba-login-button-link {
+  display: block;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
 @media (max-width: 480px) {
   .keba-login-page {
     padding: 16px;

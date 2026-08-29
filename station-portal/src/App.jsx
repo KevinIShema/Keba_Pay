@@ -1,5 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LoginPage from "./pages/LoginPage";
+import CompanySignupPage from "./pages/onboarding/CompanySignupPage";
+import SignupSuccessPage from "./pages/onboarding/SignupSuccessPage";
 import MyStationsPage from "./pages/MyStationsPage";
 import CreateFuelRequestPage from "./pages/CreateFuelRequestPage";
 import StationDashboardPage from "./pages/StationDashboardPage";
@@ -21,6 +23,8 @@ function App() {
       <Routes>
         
         <Route path="/" element={<LoginPage />} />
+        <Route path="/onboard" element={<CompanySignupPage />} />
+        <Route path="/onboard/success" element={<SignupSuccessPage />} />
 
         <Route
           path="/stations"

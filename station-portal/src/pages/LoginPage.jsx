@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { saveAuthSession } from "../utils/auth";
 import { loginWithEmail } from "../services/authService";
 
@@ -71,6 +71,10 @@ function LoginPage() {
         </button>
 
         {message && <p className="keba-login-error">{message}</p>}
+
+        <p className="keba-login-switch">
+          New gas station? <Link to="/onboard">Register here</Link>
+        </p>
       </form>
     </div>
   );

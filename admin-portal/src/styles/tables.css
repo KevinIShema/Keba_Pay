@@ -1,0 +1,25 @@
+.table-card {
+  background: #ffffff;
+  border-radius: 14px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+.data-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+
+.data-table th {
+  text-align: left;
+  padding: 14px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.data-table td {
+  padding: 14px;
+  border-bottom: 1px solid #f1f1f1;
+}

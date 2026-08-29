@@ -29,3 +29,8 @@ export const getCompanyWallets = async (companyId) => {
   const response = await api.get(`/fuel/companies/${companyId}/wallets`);
   return response.data;
 };
+
+export const signupCompany = async (payload) => {
+  const response = await api.post("/fuel/companies/signup", payload);
+  return response.data;
+};

@@ -31,6 +31,8 @@ const {
 
 const {
   createGasCompany,
+  signupGasCompany,
+  updateCompanyStatus,
   getGasCompanies,
   createGasStationBranch,
   getCompanyBranches,
@@ -38,6 +40,12 @@ const {
   getGasCompanyStaff,
   getGasCompanyWallets,
 } = require("../controllers/fuel/companyController");
+
+const {
+  signupValidation,
+  statusUpdateValidation,
+} = require("../validators/companyValidator");
+const { validate } = require("../validators/authValidator");
 
 const {
   assignStationStaffByEmail,
@@ -69,6 +77,22 @@ router.get(
   authMiddleware,
   adminMiddleware,
   getGasCompanies
+);
+
+router.post(
+  "/companies/signup",
+  signupValidation,
+  validate,
+  signupGasCompany
+);
+
+router.patch(
+  "/companies/:companyId/status",
+  authMiddleware,
+  adminMiddleware,
+  statusUpdateValidation,
+  validate,
+  updateCompanyStatus
 );
 
 

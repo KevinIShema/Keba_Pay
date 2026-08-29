@@ -1,6 +1,6 @@
 function StatusBadge({ status, active }) {
-  let label = "unknown";
-  let badgeClass = "status-badge status-unknown";
+  let label;
+  let badgeClass;
 
   if (typeof active === "boolean") {
     label = active ? "active" : "inactive";
